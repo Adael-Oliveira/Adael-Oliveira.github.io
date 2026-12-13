@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141519">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141519'/%3E%3Cpath d='M6 26 26 6v7L13 26z' fill='%23f5b301'/%3E%3C/svg%3E">
+<title>Guincho Rápido — Guincho 24h em Americana e região | Cotação online</title>
+<meta name="description" content="Guincho 24 horas em Americana e região. Faça a cotação online em menos de 1 minuto, veja o valor no mapa e peça direto pelo WhatsApp. Preço confirmado antes da saída.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  /* ============ IDENTIDADE: asfalto, sinalização viária, papel quente ============ */
+  :root{
+    --asphalt:#141519; --asphalt2:#1b1d21; --asphalt3:#23262c;
+    --paper:#f4f1ea; --paper2:#ebe6da; --white:#fffdf8;
+    --ink:#17181c; --ink-soft:#3c3f45; --muted-d:#6d7078;
+    --text:#f2efe7; --muted:#a7a9ae;
+    --yellow:#f5b301; --yellow-d:#d99a00; --red:#d93a2b; --green:#1faa55; --sign:#0b6e4f;
+    --line-d:#2c2f36; --line-l:#ddd6c7;
+    --radius:14px;
+    --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+    --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--font-body);background:var(--asphalt);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  img,svg{max-width:100%}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:2px;border-radius:6px}
+  section[id],.hero[id]{scroll-margin-top:78px}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+  .hidden{display:none!important}
+  ::selection{background:var(--yellow);color:#17181c}
+  .demo-bar{background:#0d0e10;color:#8b8d93;font-size:12px;text-align:center;padding:6px 12px;letter-spacing:.02em}
+  .demo-bar b{color:var(--yellow);font-weight:600}
+
+  /* ---------- header ---------- */
+  header.site-header{position:sticky;top:0;z-index:1000;background:rgba(18,19,22,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-d);transition:box-shadow .25s}
+  header.site-header.scrolled{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;transition:padding .25s}
+  header.site-header.scrolled .nav{padding:10px 0}
+  .logo{font-family:var(--font-display);font-size:25px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:9px;color:var(--text)}
+  .logo::before{content:"";width:11px;height:26px;background:repeating-linear-gradient(45deg,var(--yellow) 0 6px,#17181c 6px 12px);flex-shrink:0}
+  .logo span{color:var(--yellow)}
+  .menu{display:none;gap:26px}
+  .menu a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;position:relative;padding:4px 0}
+  .menu a::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--yellow);transition:width .25s}
+  .menu a:hover{color:var(--text)} .menu a:hover::after{width:100%}
+  @media(min-width:1180px){.menu{display:flex}}
+  .nav-actions{display:flex;gap:9px;align-items:center;flex-shrink:0}
+   .btn{line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:12px 22px;border-radius:10px;text-align:center;text-decoration:none;transition:transform .12s,background .2s,color .2s,border-color .2s}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn-yellow{background:var(--yellow);color:#17181c}
+  .btn-yellow:hover{background:#ffc61a}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-green:hover{background:#23bd60}
+  .btn-ghost{background:none;border-color:#3a3d44;color:var(--text)}
+  .btn-ghost:hover{border-color:var(--yellow);color:var(--yellow)}
+  .btn-outline-d{background:none;border-color:#c9c2ae;color:var(--ink)}
+  .btn-outline-d:hover{border-color:var(--ink)}
+  .btn-sm{padding:9px 15px;font-size:14px}
+  .btn-block{display:flex;width:100%;font-size:18px;padding:16px}
+  .btn[disabled]{opacity:.65;pointer-events:none}
+  #btnCalc[disabled]::after{content:"";width:17px;height:17px;border:2.5px solid rgba(23,24,28,.3);border-top-color:#17181c;border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badge-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700;margin-left:6px;vertical-align:2px;font-family:var(--font-body)}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;color:#fff;overflow:hidden;background:#101114}
+  .hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%}
+  .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,16,.62) 0%,rgba(13,14,16,.34) 42%,rgba(13,14,16,.9) 100%),linear-gradient(90deg,rgba(13,14,16,.78) 0%,rgba(13,14,16,.18) 68%)}
+  .hero-inner{position:relative;padding:52px 0 0}
+  .road-sign{display:inline-flex;align-items:center;gap:9px;background:var(--sign);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:8px;padding:6px 13px;font-family:var(--font-display);font-weight:700;letter-spacing:.09em;text-transform:uppercase;font-size:14.5px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .road-sign .dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  h1{font-family:var(--font-display);font-weight:700;text-transform:uppercase;font-size:clamp(41px,12.8vw,96px);line-height:.94;letter-spacing:.005em;margin:20px 0 16px;max-width:760px;text-wrap:balance}
+  h1 em{font-style:normal;color:var(--yellow)}
+  .hero p.lead{color:#e8e4d8;font-size:17.5px;max-width:540px;margin-bottom:24px}
+  .hero p.lead b{color:#fff}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:34px}
+  .hero-ctas .btn{font-size:17px;padding:15px 26px}
+  .btn-outline-w{background:rgba(13,14,16,.35);border-color:rgba(255,255,255,.65);color:#fff}
+  .btn-outline-w:hover{border-color:#fff;background:rgba(13,14,16,.55)}
+  /* mini cotação sobreposta */
+  .quick-quote{position:relative;background:var(--white);color:var(--ink);border-radius:16px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,.45);max-width:760px}
+  .quick-quote::before{content:"";position:absolute;top:0;left:20px;right:20px;height:5px;border-radius:0 0 4px 4px;background:repeating-linear-gradient(45deg,var(--yellow) 0 10px,#17181c 10px 20px)}
+  .quick-quote h2{font-family:var(--font-display);font-size:23px;text-transform:uppercase;letter-spacing:.04em;margin:4px 0 2px}
+  .quick-quote p{color:var(--muted-d);font-size:14px;margin-bottom:14px}
+  .qq-grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:720px){.qq-grid{grid-template-columns:1fr 1fr auto;align-items:end}}
+  @media(min-width:720px){.hero-stats{grid-template-columns:repeat(4,1fr)}}
+  .qq-field label{color:var(--ink-soft)}
+  .qq-field input{background:#fff;border-color:#d8d2c2;color:var(--ink)}
+  .qq-field input:focus{border-color:var(--yellow-d);box-shadow:0 0 0 3px rgba(245,179,1,.25)}
+  .hero-stats{position:relative;display:grid;grid-template-columns:repeat(2,1fr);max-width:760px;margin:30px 0 0;border-top:1px solid rgba(255,255,255,.28)}
+  .hstat{padding:16px 12px 20px 0}
+  .hstat:nth-child(even){border-left:1px solid rgba(255,255,255,.18);padding-left:14px}
+  .hstat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.18)}
+  @media(min-width:720px){.hstat+.hstat{border-left:1px solid rgba(255,255,255,.18);padding-left:14px}.hstat:nth-child(n+3){border-top:none}}
+  .hstat .v{font-family:var(--font-display);font-size:clamp(26px,6vw,38px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .hstat .v i{font-style:normal;color:var(--yellow)}
+  .hstat .l{color:#cfccc2;font-size:12px;margin-top:5px;line-height:1.35}
+  .ex-note{color:#9a978c;font-size:11.5px;margin-top:8px}
+  /* faixa de cidades */
+  .marquee{background:var(--yellow);color:#17181c;overflow:hidden;padding:10px 0;border-block:2px solid #17181c}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:marquee 30s linear infinite}
+  .marquee span{font-family:var(--font-display);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:16px;padding:0 18px;white-space:nowrap;display:flex;align-items:center;gap:36px}
+  .marquee span::after{content:"◆";font-size:9px}
+  @keyframes marquee{to{transform:translateX(-50%)}}
+  .zebra{height:9px;background:repeating-linear-gradient(45deg,var(--yellow) 0 14px,#17181c 14px 28px)}
+
+  /* ---------- seções ---------- */
+  section{padding:58px 0}
+  .eyebrow{font-family:var(--font-display);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:14px;color:var(--yellow-d);display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .eyebrow::before{content:"";width:26px;height:3px;background:var(--yellow)}
+  section h2{font-family:var(--font-display);font-weight:700;text-transform:uppercase;font-size:clamp(34px,8vw,50px);line-height:.98;letter-spacing:.01em;margin-bottom:12px;text-wrap:balance}
+  section h2 em{font-style:normal;color:var(--yellow-d)}
+  .on-dark h2 em{color:var(--yellow)}
+  section .lead{max-width:640px;margin-bottom:30px;font-size:16.5px}
+  .light{background:var(--paper);color:var(--ink)}
+  .light .lead{color:var(--ink-soft)}
+  .on-dark{background:var(--asphalt);color:var(--text)}
+  .on-dark .lead{color:var(--muted)}
+  .asphalt-tex{background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.4px),radial-gradient(rgba(255,255,255,.03) 1px,transparent 1.2px);background-size:22px 22px,13px 13px;background-position:0 0,7px 9px}
+  .cards{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:720px){.cards{grid-template-columns:repeat(2,1fr);gap:16px}}
+  @media(min-width:1020px){.cards.cols3{grid-template-columns:repeat(3,1fr)}}
+  .svc{padding:22px 4px;border-top:1px solid var(--line-l);display:grid;grid-template-columns:48px 1fr;column-gap:16px}
+  @media(min-width:720px){.svc{background:var(--white);border:1px solid var(--line-l);border-radius:var(--radius);padding:24px;transition:transform .2s,box-shadow .2s}.svc:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(23,24,28,.1)}}
+  .svc .ico{width:46px;height:46px;border:1.5px solid var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .svc .ico svg{width:25px;height:25px}
+  .svc h3{font-family:var(--font-display);font-size:21px;text-transform:uppercase;letter-spacing:.03em;margin:2px 0 5px}
+  .svc p{color:var(--ink-soft);font-size:14.5px;grid-column:2}
+  .svc .tag{grid-column:2;justify-self:start;margin-top:11px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a6400;border:1px solid #e3c66a;background:#fdf3d3;padding:3px 10px;border-radius:999px}
+  /* como funciona */
+  .steps3{display:grid;grid-template-columns:1fr;gap:0}
+  @media(min-width:820px){.steps3{grid-template-columns:repeat(3,1fr);gap:26px}}
+  .step-card{padding:24px 0;border-top:2px solid var(--line-d);position:relative}
+  .step-card .big-n{font-family:var(--font-display);font-size:64px;font-weight:700;line-height:.9;color:transparent;-webkit-text-stroke:1.5px rgba(245,179,1,.75)}
+  .step-card .ico{width:34px;height:34px;color:var(--yellow);margin-top:14px}
+  .step-card .ico svg{width:34px;height:34px;display:block}
+  .step-card h3{font-family:var(--font-display);font-size:23px;text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px}
+  .step-card p{color:var(--muted);font-size:15px;max-width:320px}
+  /* ---------- cotação ---------- */
+  .grid{display:grid;grid-template-columns:1fr;gap:24px}
+  @media(min-width:920px){.grid{grid-template-columns:1.02fr .98fr;align-items:start}}
+  .card{background:var(--white);color:var(--ink);border:1px solid var(--line-l);border-radius:16px;padding:24px;box-shadow:0 18px 40px rgba(23,24,28,.07)}
+  .card h2{font-family:var(--font-display);font-size:26px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+  .card .sub{color:var(--muted-d);font-size:14px;margin-bottom:20px}
+  .qstep{display:flex;gap:14px;margin-bottom:22px}
+  .qstep .n{flex:0 0 34px;height:34px;border-radius:9px;background:var(--ink);color:var(--yellow);font-family:var(--font-display);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .qstep h3{font-family:var(--font-display);font-size:19px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+  .qstep .body{flex:1;min-width:0}
+  label{display:block;font-size:13px;font-weight:600;margin:11px 0 5px}
+  input,select,textarea{width:100%;min-width:0;border:1px solid #d8d2c2;border-radius:10px;padding:12px 13px;font-size:16px;font-family:inherit;outline:none;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--yellow-d);box-shadow:0 0 0 3px rgba(245,179,1,.25)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row>*,.qq-field,.form-grid>*,.grid>*,.panel-grid>*,.cards>*{min-width:0}
+  .gps{min-height:42px;margin-top:9px;background:none;border:1px solid #d8d2c2;color:var(--ink);font-weight:600;font-size:13.5px;padding:10px 16px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .gps:hover{border-color:var(--ink)}
+  .err{display:none;scroll-margin-block:96px;background:#fdecea;border:1px solid #f3b8b1;color:#8f2418;border-radius:10px;padding:11px 14px;font-size:14px;margin-top:14px}
+  #map{position:relative;height:360px;border-radius:16px;border:1px solid var(--line-l);z-index:0;background:var(--paper2);box-shadow:0 18px 40px rgba(23,24,28,.08)}
+  .route-line{stroke-dasharray:1 0}
+  .result{display:none;scroll-margin-block:96px;margin-top:18px;animation:fadeUp .45s ease both}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .price-box{background:var(--ink);color:#fff;border-radius:16px;padding:22px;text-align:left;position:relative;overflow:hidden}
+  .price-box::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:repeating-linear-gradient(45deg,var(--yellow) 0 10px,#17181c 10px 20px)}
+  .price-box .lbl{color:#b9bcc2;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em}
+  .price-box .price{font-family:var(--font-display);font-size:clamp(27px,8.4vw,52px);white-space:nowrap;font-weight:700;color:var(--yellow);line-height:1.05;margin:4px 0;font-variant-numeric:tabular-nums}
+  .price-box .note{color:#b9bcc2;font-size:13px;max-width:420px}
+  .legs{margin:16px 0;border:1px solid var(--line-l);border-radius:12px;overflow:hidden;background:var(--white)}
+  .leg{display:flex;justify-content:space-between;gap:10px;padding:11px 15px;font-size:14.5px;color:var(--ink-soft)}
+  .leg+.leg{border-top:1px solid #ece6d8}
+  .leg b{white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+  .leg.total{background:var(--paper2);font-weight:700;color:var(--ink)}
+  .panel-notice{display:none;margin-top:14px;background:#e9f7ee;border:1px solid #a9dcbb;color:#14532d;border-radius:12px;padding:14px 16px;font-size:14px}
+  .panel-notice b{color:#0d6e35}
+  .panel-notice button{margin-top:10px}
+  /* sobre / frota / depoimentos */
+  .about-grid{display:grid;grid-template-columns:1fr;gap:26px}
+  @media(min-width:920px){.about-grid{grid-template-columns:1.1fr .9fr;align-items:start}}
+  .check-list{list-style:none;display:grid;gap:13px;margin-top:18px}
+  .check-list li{display:flex;gap:11px;color:var(--muted);font-size:15px}
+  .check-list li b{color:var(--text)}
+  .check-list .ck{color:var(--yellow);font-weight:700;flex-shrink:0}
+  .why-card{background:var(--asphalt2);border:1px solid var(--line-d);border-radius:16px;padding:24px}
+  .why-card h2{font-size:26px}
+  .why-card .sub{color:var(--muted);font-size:14px;margin-bottom:6px}
+  .fleet-card{padding:22px 4px;border-top:1px solid var(--line-l);display:grid;grid-template-columns:48px 1fr;column-gap:16px}
+  @media(min-width:720px){.fleet-card{background:var(--white);border:1px solid var(--line-l);border-radius:var(--radius);padding:24px}}
+  .fleet-card .ico{width:46px;height:46px;border:1.5px solid var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center}
+  .fleet-card .ico svg{width:26px;height:26px}
+  .fleet-card h3{font-family:var(--font-display);font-size:21px;text-transform:uppercase;letter-spacing:.03em}
+  .fleet-card p{color:var(--ink-soft);font-size:14.5px;grid-column:2}
+  .svc.depo{grid-template-columns:1fr}
+  .svc.depo .stars,.svc.depo .quote,.svc.depo .who{grid-column:1}
+  .stars{color:var(--yellow-d);letter-spacing:3px;font-size:14px;margin-bottom:10px;grid-column:2}
+  .quote{font-size:16px;margin-bottom:14px;grid-column:2;color:var(--ink)}
+  .who{display:flex;align-items:center;gap:11px;grid-column:2}
+  .avatar{flex:0 0 40px;height:40px;border-radius:50%;background:var(--ink);color:var(--yellow);font-family:var(--font-display);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .who b{display:block;font-size:14.5px;color:var(--ink)}
+  .who span{color:var(--muted-d);font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{border:1px solid #3a3d44;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;color:var(--text)}
+  .chip:hover{border-color:var(--yellow);color:var(--yellow)}
+  /* FAQ */
+  .faq-item{border-top:1px solid var(--line-l)}
+  .faq-item:last-child{border-bottom:1px solid var(--line-l)}
+  .faq-q{width:100%;background:none;border:none;color:var(--ink);font-family:inherit;font-size:16.5px;font-weight:600;text-align:left;padding:18px 2px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .faq-q .arrow{color:var(--yellow-d);transition:transform .3s;flex-shrink:0;font-size:18px}
+  .faq-item.open .faq-q .arrow{transform:rotate(180deg)}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .35s ease}
+  .faq-a-inner{padding:0 2px 18px;color:var(--ink-soft);font-size:15px;max-width:760px}
+  /* contato */
+  .contact-grid{display:grid;grid-template-columns:1fr;gap:24px}
+  @media(min-width:920px){.contact-grid{grid-template-columns:.9fr 1.1fr;align-items:start}}
+  .dark-card{background:var(--asphalt2);border:1px solid var(--line-d);border-radius:16px;padding:24px;color:var(--text)}
+  .dark-card h2{font-family:var(--font-display);font-size:26px;text-transform:uppercase;letter-spacing:.03em}
+  .dark-card .sub{color:var(--muted);font-size:14px;margin-bottom:8px}
+  .info-line{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line-d);font-size:15px;align-items:flex-start}
+  .info-line:last-of-type{border-bottom:none}
+  .info-line .ico{width:38px;height:38px;flex-shrink:0;border:1px solid #3a3d44;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--yellow)}
+  .info-line .ico svg{width:19px;height:19px}
+  .info-line>div{min-width:0}
+  .info-line span{overflow-wrap:anywhere}
+  .info-line b{display:block}
+  .info-line span{color:var(--muted);font-size:14px}
+  footer.site-footer{margin-top:0;border-top:1px solid var(--line-d);background:#0d0e10;padding:40px 0 calc(118px + env(safe-area-inset-bottom));color:var(--muted);font-size:13.5px}
+  @media(min-width:820px){footer.site-footer{padding-bottom:40px}}
+  .footer-grid{display:grid;grid-template-columns:1fr;gap:26px;margin-bottom:26px}
+  @media(min-width:820px){.footer-grid{grid-template-columns:1.4fr 1fr 1fr}}
+  footer h4{color:var(--text);font-family:var(--font-display);text-transform:uppercase;letter-spacing:.08em;font-size:16px;margin-bottom:11px}
+  footer a{color:var(--muted);text-decoration:none;display:block;padding:6px 0;overflow-wrap:anywhere}
+  footer a:hover{color:var(--yellow)}
+  .footer-bottom{border-top:1px solid var(--line-d);padding-top:17px;font-size:12.5px;line-height:1.7}
+  .wa-float{position:fixed;right:18px;bottom:18px;z-index:1001;background:var(--green);color:#fff;font-family:var(--font-display);font-weight:700;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;padding:14px 22px;border-radius:12px;box-shadow:0 14px 32px rgba(0,0,0,.4);font-size:16px;display:none}
+  @media(min-width:820px){.wa-float{display:block}}
+  /* barra inferior mobile */
+  .bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:1002;display:grid;grid-template-columns:1fr 1.25fr 1fr;background:rgba(15,16,19,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line-d);padding-bottom:env(safe-area-inset-bottom)}
+  @media(min-width:820px){.bottom-bar{display:none}}
+  .bottom-bar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 9px;color:var(--text);text-decoration:none;font-family:var(--font-display);font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:13.5px}
+  .bottom-bar a svg{width:20px;height:20px}
+  .bottom-bar a.main{background:var(--yellow);color:#17181c}
+  .bottom-bar a.wa{color:#4ade80}
+  .leaflet-container{font-family:var(--font-body)}
+  .map-hint{display:none;color:var(--muted-d);font-size:12.5px;margin-top:8px}
+  @media(pointer:coarse){.map-hint{display:block}}
+  /* reveal on scroll */
+  .rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+  .rv.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+    html{scroll-behavior:auto}
+    .rv{opacity:1;transform:none}
+    .marquee-track{animation:none}
+  }
+
+  /* ---------- autocomplete de endereço + GPS ---------- */
+  .ac-wrap{position:relative}
+  .ac-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:1200;background:#fff;color:var(--ink);border:1px solid #d8d2c2;border-radius:12px;box-shadow:0 20px 44px rgba(23,24,28,.22);overflow:hidden;max-height:300px;overflow-y:auto}
+  .ac-item{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:none;border-bottom:1px solid #f0ead9;padding:13px 15px;cursor:pointer;font-family:inherit;min-height:52px}
+  .ac-item:last-child{border-bottom:none}
+  .ac-item:hover,.ac-item.ativo{background:#fdf6dd}
+  .ac-item .pin{color:var(--yellow-d);flex-shrink:0;margin-top:1px}
+  .ac-item .pin svg{width:18px;height:18px;display:block}
+  .ac-item .t{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+  .ac-item .s{font-size:12.5px;color:var(--muted-d);line-height:1.35;overflow-wrap:anywhere}
+  .ac-state{padding:14px 16px;font-size:14px;color:var(--ink-soft);display:flex;gap:10px;align-items:center}
+  .ac-state .spin{flex-shrink:0;width:16px;height:16px;border:2.5px solid #e3dcc8;border-top-color:var(--yellow-d);border-radius:50%;animation:spin .7s linear infinite}
+  .gps-status{display:none;margin-top:9px;font-size:13.5px;border-radius:10px;padding:10px 13px;line-height:1.45}
+  .gps-status.ok{display:block;background:#e9f7ee;border:1px solid #a9dcbb;color:#14532d}
+  .gps-status.erro{display:block;background:#fdecea;border:1px solid #f3b8b1;color:#8f2418}
+  .gps-status.info{display:block;background:#fdf6dd;border:1px solid #e3c66a;color:#6b4e00}
+  .gps.buscando{opacity:.75;pointer-events:none}
+  .gps.buscando::after{content:"";display:inline-block;width:13px;height:13px;margin-left:8px;vertical-align:-2px;border:2px solid #d8d2c2;border-top-color:var(--ink);border-radius:50%;animation:spin .7s linear infinite}
+  /* serviços extras na cotação */
+  .extras-list{display:grid;gap:9px;margin-top:6px}
+  .extra-opt{display:flex;align-items:center;gap:12px;border:1px solid #d8d2c2;border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff;min-height:52px}
+  .extra-opt input{width:21px;height:21px;flex-shrink:0;accent-color:#d99a00}
+  .extra-opt .nome{flex:1;font-size:15px;font-weight:600;min-width:0}
+  .extra-opt .preco{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .extra-opt.marcado{border-color:var(--yellow-d);background:#fdf6dd}
+  .formula-note{background:var(--paper2);border:1px dashed #c9c2ae;border-radius:10px;padding:11px 14px;font-size:13.5px;color:var(--ink-soft);margin-top:14px;line-height:1.55}
+  /* ---------- cadastros (configurações) ---------- */
+  .cfg-section{scroll-margin-top:90px}
+  .preco-row{display:grid;grid-template-columns:1fr 118px;gap:11px;align-items:end;padding:11px 0;border-bottom:1px solid #ece6d8}
+  .preco-row:last-child{border-bottom:none}
+  .preco-row label{margin:0 0 5px}
+  .preco-row .dica{font-size:12.5px;color:var(--muted-d);margin-top:3px;line-height:1.4}
+  .preco-row .sufixo{position:relative}
+  .preco-row .sufixo span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted-d);font-weight:700;font-size:14px;pointer-events:none}
+  .preco-row .sufixo input{padding-right:34px}
+  .extra-row{display:grid;grid-template-columns:1fr 104px auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #ece6d8}
+  .extra-row:last-child{border-bottom:none}
+  .extra-row .nome{font-size:15px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .extra-row .nome small{display:block;color:var(--muted-d);font-weight:400;font-size:12.5px}
+  .extra-row input[type=number]{padding:10px}
+  .switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .switch input{width:20px;height:20px;accent-color:#d99a00}
+  .cad-item{background:var(--white);border:1px solid #e0dacb;border-radius:12px;padding:14px 16px;min-width:0}
+  .cad-item.inativo{opacity:.62}
+  .cad-top{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between}
+  .cad-top b{font-size:15.5px;overflow-wrap:anywhere}
+  .cad-meta{color:var(--muted-d);font-size:13px;margin:4px 0 11px;overflow-wrap:anywhere;line-height:1.55}
+  .cad-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .cad-actions .mini-btn{flex:1 1 auto}
+  .cad-form{background:#fbf9f2;border:1px solid #e0dacb;border-radius:12px;padding:16px;margin-top:14px}
+  .cad-form h4{font-family:var(--font-display);font-size:18px;text-transform:uppercase;letter-spacing:.04em}
+  .form-err{display:none;background:#fdecea;border:1px solid #f3b8b1;color:#8f2418;border-radius:10px;padding:10px 13px;font-size:14px;margin-top:12px}
+  .add-row{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:end;margin-top:12px}
+  .add-row .btn{grid-column:1/-1}
+  @media(min-width:720px){.add-row{grid-template-columns:1fr 130px auto}.add-row .btn{grid-column:auto}}
+  @media(max-width:420px){.extra-row{grid-template-columns:1fr 92px}.extra-row .switch{grid-column:1/-1}}
+
+  /* ===== PAINEL INTERNO: software de verdade, claro e limpo ===== */
+  #view-painel{background:#eceae4;color:var(--ink);min-height:100vh;font-variant-numeric:tabular-nums}
+  .panel-shell{display:block;min-height:100vh}
+  @media(min-width:960px){.panel-shell{display:grid;grid-template-columns:242px 1fr}}
+  .sidebar{background:#17181c;color:var(--text);padding:10px 14px;position:sticky;top:0;z-index:950;display:flex;align-items:center;gap:10px}
+  .sidebar .logo,.sidebar .panel-tag,.sidebar .spacer{display:none}
+  @media(min-width:960px){.sidebar{top:0;height:100vh;flex-direction:column;align-items:stretch;padding:24px 18px}.sidebar .logo{display:flex}.sidebar .panel-tag{display:block}.sidebar .spacer{display:block}}
+  .sidebar .logo{margin-bottom:4px}
+  .sidebar .panel-tag{color:#8b8d93;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:18px}
+  .side-nav{display:flex;gap:7px;overflow-x:auto;padding:2px 18px 2px 2px;scrollbar-width:none;flex:1;min-width:0;-webkit-overflow-scrolling:touch;scroll-padding-left:2px}
+  .side-nav::-webkit-scrollbar{display:none}
+  @media(min-width:960px){.side-nav{flex-direction:column;overflow:visible;padding:0;flex:none}}
+  .side-nav button{min-height:42px;flex-shrink:0;background:none;border:1px solid transparent;color:#b9bcc2;font-family:inherit;font-size:14.5px;font-weight:600;text-align:left;padding:10px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+  .side-nav button:hover{color:#fff;background:#23262c}
+  .side-nav button.active{background:var(--yellow);color:#17181c;font-weight:700}
+  .sidebar .spacer{flex:1}
+  .sidebar .back-site{margin-top:0;width:auto;white-space:nowrap;padding:9px 11px;font-size:13px}
+  @media(min-width:960px){.sidebar .back-site{margin-top:14px;width:100%;padding:9px 15px;font-size:14px}}
+  .panel-main{padding:22px 16px 64px;min-width:0}
+  @media(min-width:960px){.panel-main{padding:30px 32px 64px}}
+  .tab-page:not(.hidden){animation:fadeUp .35s ease both}
+  .panel-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .panel-head h2{font-family:var(--font-display);font-size:32px;text-transform:uppercase;letter-spacing:.02em;line-height:1}
+  .panel-head .sub{color:var(--muted-d);font-size:13.5px;margin-top:4px}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+  @media(min-width:960px){.kpis{grid-template-columns:repeat(4,1fr)}}
+  .kpi{background:var(--white);border:1px solid #e0dacb;border-radius:14px;padding:17px}
+  .kpi .l{color:var(--muted-d);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+  .kpi .v{font-family:var(--font-display);font-size:clamp(21px,5.6vw,34px);white-space:nowrap;font-weight:700;line-height:1.1;margin:3px 0 1px}
+  .kpi .d{color:var(--muted-d);font-size:12.5px}
+  .kpi .v.green{color:#0d7a3c}
+  .kpi .v.blue{color:#1d4fa1}
+  .kpi .v.yellow{color:#a97600}
+  .kpi,.panel-card{min-width:0}
+  .panel-grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:1100px){.panel-grid{grid-template-columns:1.25fr .75fr;align-items:start}}
+  .panel-card{background:var(--white);border:1px solid #e0dacb;border-radius:14px;padding:20px;margin-bottom:16px}
+  .panel-card h3{font-family:var(--font-display);font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+  .panel-card .sub{color:var(--muted-d);font-size:13px;margin-bottom:15px}
+  .chart{display:flex;align-items:flex-end;gap:6px;height:185px;padding-top:10px}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end;min-width:0}
+  .bar-val{font-size:10.5px;color:var(--muted-d);font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .bar{width:100%;max-width:52px;border-radius:6px 6px 2px 2px;background:#d8d2c2;min-height:4px;transform-origin:bottom;animation:grow .7s ease both}
+  .bar.today{background:var(--yellow)}
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .bar-lbl{font-size:11px;white-space:nowrap;color:var(--muted-d);font-weight:700;text-transform:capitalize}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:15px}
+  .toolbar input[type=search]{flex:1 1 0;min-width:0}
+  .toolbar select{width:auto;flex:0 1 150px;min-width:128px}
+  .call-list{display:grid;gap:12px}
+  .call{background:var(--white);border:1px solid #e0dacb;border-left:4px solid #d8d2c2;border-radius:12px;padding:16px;min-width:0}
+  .call.new{border-left-color:var(--red)}
+  .call-top{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .call-id{font-weight:600;font-size:13.5px;color:var(--muted-d)}
+  .call-id b{color:var(--ink)}
+  .status{font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:4px 11px;border-radius:999px;white-space:nowrap}
+  .st-Novo{background:#fdecea;color:#a4271a}
+  .st-Confirmado{background:#e7eefc;color:#1d4fa1}
+  .st-ACaminho,.st-NoLocal,.st-Transportando{background:#fdf3d3;color:#8a6400}
+  .st-Concluido{background:#e9f7ee;color:#0d6e35}
+  .st-Cancelado{background:#eeeeea;color:#6d7078}
+  .call-route{font-size:14.5px;margin-bottom:6px;overflow-wrap:anywhere}
+  .call-route .arr{color:var(--yellow-d);font-weight:700}
+  .call-meta{color:var(--muted-d);font-size:13px;display:flex;flex-wrap:wrap;gap:5px 16px;margin-bottom:12px}
+  .call-meta b{color:var(--ink)}
+  .call-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch}
+  .call-actions .mini-btn{flex:1 1 auto}
+  .call-actions select{width:auto;flex:1 1 100%;min-width:0;padding:10px 11px;font-size:16px}
+  .mini-btn{min-height:42px;background:#fff;border:1px solid #d8d2c2;color:var(--ink);font-family:inherit;font-weight:600;font-size:13.5px;padding:10px 15px;border-radius:999px;cursor:pointer;transition:border-color .15s,background .15s}
+  .mini-btn:hover{border-color:var(--ink)}
+  .mini-btn.primary{background:var(--ink);color:var(--yellow);border-color:var(--ink)}
+  .mini-btn.primary:hover{background:#26282e}
+  .mini-btn.danger{color:#a4271a}
+  .mini-btn.danger:hover{border-color:var(--red)}
+  .empty{color:var(--muted-d);text-align:center;padding:30px 10px;font-size:14.5px}
+  .simple-list{display:grid;gap:11px}
+  .simple-item>div{min-width:0}
+  .simple-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--white);border:1px solid #e0dacb;border-radius:12px;padding:14px 16px;min-width:0}
+  .simple-item b{font-size:15px}
+  .simple-item .meta{color:var(--muted-d);font-size:13px;overflow-wrap:anywhere}
+  .pill{font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:4px 11px;border-radius:999px;white-space:nowrap}
+  .pill.ok{background:#e9f7ee;color:#0d6e35}
+  .pill.busy{background:#fdf3d3;color:#8a6400}
+  .pill.off{background:#eeeeea;color:#6d7078}
+  .fin-rows{display:grid}
+  .fin-row{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid #ece6d8;font-size:14.5px}
+  .fin-row:last-child{border-bottom:none}
+  .fin-row span{color:var(--muted-d)}
+  .fin-row b{white-space:nowrap}
+  .gate{max-width:430px;margin:8vh auto 0;padding:0 18px 60px}
+  .gate .card{text-align:left;padding:32px 28px}
+  .gate .ico{width:56px;height:56px;border:1.5px solid var(--ink);border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  .gate .ico svg{width:32px;height:32px}
+  .gate h2{font-size:30px}
+  .gate p{color:var(--muted-d);font-size:14.5px;margin-bottom:22px}
+  .gate .logo{color:var(--ink);margin-bottom:14px}
+  .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 120px));opacity:0;visibility:hidden;z-index:2000;background:#17181c;border-left:4px solid var(--yellow);color:#f2efe7;font-weight:600;font-size:14.5px;padding:14px 20px;border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.45);transition:transform .3s,opacity .3s,visibility .3s;max-width:calc(100vw - 32px);text-align:center}
+  @media(min-width:820px){.toast{bottom:26px}}
+  .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+  .form-grid{display:grid;grid-template-columns:1fr;gap:0 14px}
+  @media(min-width:720px){.form-grid{grid-template-columns:1fr 1fr}}
+  #view-painel label{color:var(--ink-soft)}
+  /* ajustes finos mobile (390px) */
+  @media(max-width:600px){
+    .nav-actions .btn-yellow{display:none} /* cotação fica na barra inferior */
+    .nav{padding:12px 0;gap:9px}
+    .logo{font-size:20px;letter-spacing:.02em;gap:7px}
+    .logo::before{width:9px;height:22px}
+    .nav-actions .btn-sm{padding:9px 11px;font-size:13px;letter-spacing:.03em}
+    .badge-count{min-width:18px;height:18px;margin-left:2px}
+    section{padding:46px 0}
+    .hero-inner{padding-top:38px}
+    .road-sign{font-size:13px;letter-spacing:.05em;padding:6px 11px}
+    .hero p.lead{font-size:16.5px}
+    .hero-ctas{flex-direction:column;align-items:stretch}
+    .hero-ctas .btn{width:100%;padding:16px 18px}
+    .quick-quote{padding:18px 16px}
+    .hstat{padding:14px 10px 16px 0}
+    .card,.dark-card,.why-card{padding:19px 17px}
+    .qstep{gap:11px}
+    .qstep .n{flex-basis:31px;height:31px}
+    #map{height:300px}
+    .step-card .big-n{font-size:54px}
+    .panel-main{padding:18px 13px 56px}
+    .panel-card{padding:17px 15px}
+    .kpi{padding:14px 13px}
+    .gate{padding:0 14px 48px}
+    .gate .card{padding:24px 19px}
+    .gate .btn-block{font-size:16px;padding:15px 10px}
+    .call{padding:14px 13px}
+    .bar-val{font-size:9.5px;letter-spacing:-.02em}
+  }
+  @media(min-width:720px){.call-actions select{flex:1 1 190px}}
+</style>
+</head>
+<body>
+<!-- ================= SITE ================= -->
+<div id="view-site">
+  <div class="demo-bar">Site <b>demonstrativo</b> — empresa, telefones, avaliações e valores são exemplos editáveis no CONFIG e no painel interno.</div>
+  <header class="site-header">
+    <div class="wrap nav">
+      <div class="logo" data-logo>GUINCHO<span>RÁPIDO</span></div>
+      <nav class="menu">
+        <a href="#inicio">Início</a>
+        <a href="#servicos">Serviços</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#area">Área de atendimento</a>
+        <a href="#contato">Contato</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-open-panel>Painel interno<span class="badge-count hidden" data-new-badge>0</span></button>
+        <a class="btn btn-yellow btn-sm" href="#cotacao">Cotação online</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero" id="inicio">
+    <img class="hero-photo" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Flatbed_tow_trucks_in_Germany_Towing_Tow_trucks_in_Germany_01.jpg/1280px-Flatbed_tow_trucks_in_Germany_Towing_Tow_trucks_in_Germany_01.jpg" alt="Guincho plataforma transportando um carro" fetchpriority="high">
+    <div class="hero-shade"></div>
+    <div class="wrap hero-inner">
+      <span class="road-sign"><span class="dot"></span> Plantão 24h · Americana e região</span>
+      <h1>Carro parado?<br>Preço do guincho <em>na hora</em>, sem ligar pra ninguém.</h1>
+      <p class="lead">A <b data-empresa>Guincho Rápido</b> busca seu carro em Americana e região a qualquer hora. Você cota online em menos de 1 minuto, vê a rota no mapa e já sabe quanto vai pagar antes do guincho sair da base.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-yellow" href="#cotacao">Calcular meu guincho</a>
+        <a class="btn btn-outline-w" data-wa-link href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      </div>
+      <div class="quick-quote">
+        <h2>Cotação rápida</h2>
+        <p>Diga de onde sai e para onde vai. O resto a gente completa no próximo passo.</p>
+        <div class="qq-grid">
+          <div class="qq-field">
+            <label for="miniOrigem">Onde o carro está</label>
+            <div class="ac-wrap"><input id="miniOrigem" placeholder="Ex.: Av. Brasil, Americana" autocomplete="off"></div>
+          </div>
+          <div class="qq-field">
+            <label for="miniDestino">Para onde vai</label>
+            <div class="ac-wrap"><input id="miniDestino" placeholder="Ex.: Centro, Nova Odessa" autocomplete="off"></div>
+          </div>
+          <button class="btn btn-yellow" type="button" id="btnMiniQuote">Ver preço →</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="v"><span data-count="12">12</span><i> anos</i></div><div class="l">de estrada na região*</div></div>
+        <div class="hstat"><div class="v">+<span data-count="8">8</span><i> mil</i></div><div class="l">carros transportados*</div></div>
+        <div class="hstat"><div class="v">4,9<i> ★</i></div><div class="l">avaliação dos clientes*</div></div>
+        <div class="hstat"><div class="v">24<i>h</i></div><div class="l">plantão, todo dia</div></div>
+      </div>
+      <p class="ex-note" style="padding-bottom:18px">* Números de exemplo da página demonstrativa.</p>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>Americana</span><span>Nova Odessa</span><span>Santa Bárbara d'Oeste</span><span>Sumaré</span><span>Limeira</span><span>Hortolândia</span><span>Paulínia</span><span>Campinas</span><span>Rod. Anhanguera</span><span>Rod. Bandeirantes</span><span>Americana</span><span>Nova Odessa</span><span>Santa Bárbara d'Oeste</span><span>Sumaré</span><span>Limeira</span><span>Hortolândia</span><span>Paulínia</span><span>Campinas</span><span>Rod. Anhanguera</span><span>Rod. Bandeirantes</span></div></div>
+
+  <section id="servicos" class="light">
+    <div class="wrap">
+      <p class="eyebrow">O que a gente faz</p><h2>Guincho, socorro<br>e <em>transporte</em></h2>
+      <p class="lead">Do socorro rápido na avenida ao transporte programado entre cidades: frota própria, motoristas experientes e cuidado com o seu veículo do embarque à entrega.</p>
+      <div class="cards cols3">
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 5.6 9.5A2 2 0 0 1 7.5 8h9a2 2 0 0 1 1.9 1.5L20 16"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M9.1 19h5.8"/></svg></div><h3>Guincho leve</h3><p>Carros de passeio, SUVs e picapes em plataforma, com fixação segura e transporte sem arrastar as rodas.</p><span class="tag">Mais pedido</span></div>
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h2M6 17h12M20 17h2"/><path d="M4 17V7h9l5 5v5"/><path d="M13 7v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M4 7 2.5 4"/></svg></div><h3>Guincho pesado</h3><p>Vans, utilitários e caminhões de pequeno e médio porte, com equipamento adequado para cada carga.</p></div>
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.8l-3 3 1 2.6 2.6 1a4 4 0 0 1-5.2 4.4L7 22.2a2 2 0 0 1-2.8-2.8l8.5-8.5a4 4 0 0 1 1.8-4.4z"/></svg></div><h3>Socorro mecânico</h3><p>Troca de pneu, partida auxiliar e pequenos reparos no local para você seguir viagem quando possível.</p></div>
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15"/><path d="M3 21h14"/><path d="M15 9h2.5A1.5 1.5 0 0 1 19 10.5V16a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L20 6"/><path d="M8 7h4v4H8z"/></svg></div><h3>Pane seca e bateria</h3><p>Ficou sem combustível ou a bateria arriou? Levamos combustível ou fazemos a recarga/partida no local.</p></div>
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21 9.5 3M19 21 14.5 3"/><path d="M12 18v-2.5M12 12V9.5M12 6V4"/></svg></div><h3>Transporte de veículos</h3><p>Transporte programado entre cidades e estados, para compra, venda, mudança ou veículos de coleção.</p></div>
+        <div class="svc"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></svg></div><h3>Oficinas e seguradoras</h3><p>Atendimento recorrente para oficinas, concessionárias, frotas e seguradoras, com faturamento mensal.</p><span class="tag">Para empresas</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como-funciona" class="on-dark asphalt-tex">
+    <div class="wrap">
+      <p class="eyebrow">Sem telefonema</p><h2>Do clique<br>ao <em>embarque</em></h2>
+      <p class="lead">Sem telefonema, sem espera por orçamento. Você mesmo faz a cotação e já chama com tudo preenchido.</p>
+      <div class="steps3">
+        <div class="step-card"><div class="big-n">1</div><h3>Você cota online</h3><p>Informa o veículo e os endereços. O sistema calcula a rota completa no mapa: base, veículo, destino e retorno.</p></div>
+        <div class="step-card"><div class="big-n">2</div><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8c-1.2 0-2.4-.25-3.4-.7L4 20l.8-3.3A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg></div><h3>O pedido cai no WhatsApp</h3><p>Endereços, rota e valor chegam prontos para a central confirmar e despachar o guincho mais próximo de você.</p></div>
+        <div class="step-card"><div class="big-n">3</div><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h2M6 17h12M20 17h2"/><path d="M4 17V7h9l5 5v5"/><path d="M13 7v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M4 7 2.5 4"/></svg></div><h3>A gente busca seu carro</h3><p>O motorista chega, embarca o veículo com cuidado e leva até o destino combinado. Pagamento facilitado.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cotacao" class="light">
+    <div class="wrap">
+      <p class="eyebrow">Preço na hora</p><h2>Quanto custa<br>o seu <em>guincho?</em></h2>
+      <p class="lead">Preencha os 3 passos e toque em calcular. O valor aparece na hora, com a rota desenhada no mapa.</p>
+      <div class="grid">
+        <div class="card">
+          <h2>Dados da cotação</h2>
+          <p class="sub">Leva menos de 1 minuto.</p>
+          <div class="qstep">
+            <div class="n">1</div>
+            <div class="body">
+              <h3>O veículo</h3>
+              <div class="row">
+                <div>
+                  <label for="modelo">Modelo</label>
+                  <input id="modelo" placeholder="Ex.: Gol 1.0" autocomplete="off">
+                </div>
+                <div>
+                  <label for="placa">Placa</label>
+                  <input id="placa" placeholder="ABC1D23" autocomplete="off" style="text-transform:uppercase">
+                </div>
+              </div>
+              <label for="tipo">Tipo de veículo</label>
+              <select id="tipo">
+                <option value="moto">Moto</option>
+                <option value="carro" selected>Carro de passeio</option>
+                <option value="suv">SUV ou picape</option>
+                <option value="van">Van ou utilitário</option>
+                <option value="caminhao">Caminhão</option>
+              </select>
+              <label>Precisa de algo a mais? <span style="color:var(--muted-d);font-weight:400">(opcional, soma no valor)</span></label>
+              <div class="extras-list" id="extrasCotacao"></div>
+            </div>
+          </div>
+          <div class="qstep">
+            <div class="n">2</div>
+            <div class="body">
+              <h3>Os endereços</h3>
+              <label for="origem">Onde o veículo está</label>
+              <div class="ac-wrap"><input id="origem" placeholder="Comece a digitar: rua, bairro ou cidade" autocomplete="off"></div>
+              <button class="gps" type="button" id="btnGps">◎ Usar minha localização</button>
+              <div class="gps-status" id="gpsStatus" aria-live="polite"></div>
+              <label for="destino">Para onde vai levar</label>
+              <div class="ac-wrap"><input id="destino" placeholder="Comece a digitar o endereço de destino" autocomplete="off"></div>
+              <label for="nome">Seu nome</label>
+              <input id="nome" placeholder="Como podemos te chamar?" autocomplete="name">
+              <label for="telefone">Seu WhatsApp (opcional)</label>
+              <input id="telefone" placeholder="(19) 90000-0000" autocomplete="tel" inputmode="tel">
+              <label for="obs">Observações (opcional)</label>
+              <textarea id="obs" rows="2" placeholder="Ex.: carro não liga, está na garagem do prédio..."></textarea>
+            </div>
+          </div>
+          <div class="qstep">
+            <div class="n">3</div>
+            <div class="body">
+              <h3>Calcular e pedir</h3>
+              <button class="btn btn-yellow btn-block" id="btnCalc" type="button">Calcular cotação</button>
+              <div class="err" id="err"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div id="map"></div>
+          <p class="map-hint">Toque no mapa para poder mover e ampliar.</p>
+          <div class="result" id="result">
+            <div class="price-box">
+              <div class="lbl">Valor estimado</div>
+              <div class="price" id="price">R$ —</div>
+              <div class="note">Valor aproximado pela rota completa. O valor final é confirmado no WhatsApp antes da saída do guincho.</div>
+            </div>
+            <div class="legs" id="legs"></div>
+            <a class="btn btn-green btn-block" id="btnWa" href="#" target="_blank" rel="noopener">Pedir pelo WhatsApp</a>
+            <div class="panel-notice" id="panelNotice">
+              <b>✓ Cotação registrada no painel interno</b> como chamado <b id="panelNoticeId">#—</b> (demonstração de como a empresa recebe o pedido).
+              <br><button class="mini-btn primary" type="button" data-open-panel data-open-chamados>Ver no painel interno</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sobre" class="on-dark asphalt-tex">
+    <div class="wrap">
+      <div class="about-grid">
+        <div>
+          <p class="eyebrow">Quem atende você</p><h2>Sobre a <em data-empresa>Guincho Rápido</em></h2>
+          <p class="lead" style="margin-bottom:0">Empresa familiar de Americana/SP, especializada em guincho e socorro veicular 24 horas. Atendemos motoristas, oficinas, frotas e seguradoras em toda a região, com frota própria e central de despacho organizada — cada chamado é registrado, acompanhado e concluído com o cliente informado em todas as etapas.</p>
+          <ul class="check-list">
+            <li><span class="ck">✓</span><span><b>Central 24h de verdade:</b> plantão com motoristas na base e na rua, inclusive feriados e madrugadas.</span></li>
+            <li><span class="ck">✓</span><span><b>Preço transparente:</b> cotação online pela rota completa, sem taxa escondida depois do embarque.</span></li>
+            <li><span class="ck">✓</span><span><b>Veículo protegido:</b> plataforma com fixação por cintas, checklist fotográfico na coleta e na entrega.</span></li>
+            <li><span class="ck">✓</span><span><b>Nota e recibo:</b> emitimos recibo de todos os atendimentos e faturamos mensal para empresas.</span></li>
+          </ul>
+        </div>
+        <div class="why-card">
+          <h2>Por que escolher a gente?</h2>
+          <p class="sub">O que o cliente percebe na prática:</p>
+          <ul class="check-list" style="margin-top:0">
+            <li><span class="ck">✓</span><span>Tempo médio de chegada de <b>30 a 50 minutos</b> na área urbana*</span></li>
+            <li><span class="ck">✓</span><span>Você recebe a <b>previsão de chegada</b> e o nome do motorista no WhatsApp</span></li>
+            <li><span class="ck">✓</span><span><b>Pix, cartão de crédito/débito</b> ou dinheiro, sem precisar sacar</span></li>
+            <li><span class="ck">✓</span><span>Motoristas <b>uniformizados e identificados</b>, com experiência em plataforma</span></li>
+          </ul>
+          <p class="ex-note">* Tempo de exemplo da página demonstrativa.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="frota" class="light">
+    <div class="wrap">
+      <p class="eyebrow">Equipamento</p><h2>Nossa <em>frota</em></h2>
+      <p class="lead">Equipamento certo para cada situação, com manutenção em dia e revisão periódica dos itens de segurança.</p>
+      <div class="cards cols3">
+        <div class="fleet-card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h2M6 17h12M20 17h2"/><path d="M4 17V7h9l5 5v5"/><path d="M13 7v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M4 7 2.5 4"/></svg></div><h3>Plataforma leve</h3><p>Para carros de passeio, SUVs e picapes. Guincho elétrico, cintas de fixação e patins para veículos travados.</p></div>
+        <div class="fleet-card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h2M6 17h12M20 17h2"/><path d="M4 17V7h9l5 5v5"/><path d="M13 7v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M4 7 2.5 4"/></svg></div><h3>Plataforma pesada</h3><p>Para vans, utilitários e caminhões de pequeno/médio porte, com maior capacidade de carga e alcance.</p></div>
+        <div class="fleet-card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 5.6 9.5A2 2 0 0 1 7.5 8h9a2 2 0 0 1 1.9 1.5L20 16"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M9.1 19h5.8"/></svg></div><h3>Suporte para motos</h3><p>Transporte de motocicletas com suporte específico, sem riscar carenagem e com fixação em 4 pontos.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="depoimentos" class="light" style="padding-top:6px">
+    <div class="wrap">
+      <p class="eyebrow">Clientes</p><h2>Quem chamou,<br><em>recomenda</em></h2>
+      <p class="lead">Depoimentos de exemplo — na versão real, entram as avaliações verdadeiras dos seus clientes.</p>
+      <div class="cards cols3">
+        <div class="svc depo"><div class="stars">★★★★★</div><p class="quote">“Meu carro parou na Anhanguera à noite. Fiz a cotação pelo site, o preço foi o que paguei e o guincho chegou rapidinho.”</p><div class="who"><div class="avatar">MC</div><div><b>Mariana C.</b><span>Americana/SP · exemplo</span></div></div></div>
+        <div class="svc depo"><div class="stars">★★★★★</div><p class="quote">“Uso para os carros da oficina toda semana. O pedido pelo WhatsApp já vem com tudo preenchido e o faturamento mensal facilita demais.”</p><div class="who"><div class="avatar">RS</div><div><b>Roberto S.</b><span>Oficina parceira · exemplo</span></div></div></div>
+        <div class="svc depo"><div class="stars">★★★★★</div><p class="quote">“Bateria arriou no estacionamento do mercado. Chegaram, fizeram a partida e ainda testaram o alternador. Atendimento nota dez.”</p><div class="who"><div class="avatar">FA</div><div><b>Fernanda A.</b><span>Nova Odessa/SP · exemplo</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="area" class="on-dark asphalt-tex">
+    <div class="wrap">
+      <p class="eyebrow">Onde a gente chega</p><h2>Americana<br>e <em>região</em></h2>
+      <p class="lead">Base em Americana e atendimento em toda a região. Para outras cidades, faça a cotação online que o valor já sai calculado pela distância.</p>
+      <div class="chips">
+        <span class="chip">Americana</span><span class="chip">Nova Odessa</span><span class="chip">Santa Bárbara d'Oeste</span>
+        <span class="chip">Sumaré</span><span class="chip">Limeira</span><span class="chip">Hortolândia</span>
+        <span class="chip">Paulínia</span><span class="chip">Campinas e região</span><span class="chip">Rodovias Anhanguera e Bandeirantes</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="light">
+    <div class="wrap">
+      <p class="eyebrow">Antes de chamar</p><h2>Perguntas <em>frequentes</em></h2>
+      <p class="lead">As dúvidas mais comuns de quem precisa de guincho pela primeira vez.</p>
+      <div id="faqList">
+        <div class="faq-item"><button class="faq-q" type="button">Quanto custa um guincho?<span class="arrow">▾</span></button><div class="faq-a">Depende da distância e do tipo de veículo. Na cotação online você vê o valor estimado na hora, calculado pela rota completa (base → seu veículo → destino → base). O valor final é confirmado no WhatsApp antes da saída, sem surpresa depois.</div></div>
+        <div class="faq-item"><button class="faq-q" type="button">Vocês atendem de madrugada e em feriado?<span class="arrow">▾</span></button><div class="faq-a">Sim, o atendimento é 24 horas, todos os dias do ano, inclusive madrugadas, fins de semana e feriados.</div></div>
+        <div class="faq-item"><button class="faq-q" type="button">Quais formas de pagamento vocês aceitam?<span class="arrow">▾</span></button><div class="faq-a">Pix, cartão de crédito e débito (maquininha com o motorista) e dinheiro. Para oficinas, frotas e seguradoras, trabalhamos com faturamento mensal.</div></div>
+        <div class="faq-item"><button class="faq-q" type="button">Meu carro está travado / sem chave. Vocês conseguem embarcar?<span class="arrow">▾</span></button><div class="faq-a">Na maioria dos casos, sim. Usamos patins e equipamentos próprios para veículos travados, sem chave ou com roda presa. Conte a situação nas observações da cotação para irmos preparados.</div></div>
+        <div class="faq-item"><button class="faq-q" type="button">Vocês levam para outra cidade?<span class="arrow">▾</span></button><div class="faq-a">Levamos. Fazemos transporte programado e emergencial para outras cidades e estados. A cotação online já calcula o valor pela distância total da rota.</div></div>
+        <div class="faq-item"><button class="faq-q" type="button">Preciso estar junto do veículo?<span class="arrow">▾</span></button><div class="faq-a">O ideal é que alguém responsável acompanhe a coleta e a entrega. Se não for possível, combinamos pelo WhatsApp com fotos e checklist do veículo na coleta e na entrega.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contato" class="on-dark">
+    <div class="wrap">
+      <p class="eyebrow">Contato direto</p><h2>Fale com a <em>gente</em></h2>
+      <p class="lead">Emergência agora? Chame direto no WhatsApp. Para orçamento programado ou parceria, mande a mensagem pelo formulário.</p>
+      <div class="contact-grid">
+        <div class="dark-card">
+          <h2>Central 24 horas</h2>
+          <p class="sub">Atendimento todos os dias, a qualquer hora.</p>
+          <div class="info-line"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8c-1.2 0-2.4-.25-3.4-.7L4 20l.8-3.3A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg></div><div><b>WhatsApp</b><span data-wa-display>(19) 99999-0000 (exemplo)</span></div></div>
+          <div class="info-line"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div><div><b>Base</b><span>Americana/SP — endereço de exemplo, troque pelo da empresa</span></div></div>
+          <div class="info-line"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><div><b>Horário</b><span>24 horas, todos os dias</span></div></div>
+          <div class="info-line"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></div><div><b>E-mail</b><span>contato@exemplo.com.br (exemplo)</span></div></div>
+          <a class="btn btn-green btn-block" data-wa-link href="#" target="_blank" rel="noopener" style="margin-top:16px">Chamar no WhatsApp</a>
+        </div>
+        <div class="card">
+          <h2>Enviar mensagem</h2>
+          <p class="sub">Preencha e a mensagem abre pronta no seu WhatsApp.</p>
+          <label for="ctNome">Seu nome</label>
+          <input id="ctNome" placeholder="Como podemos te chamar?" autocomplete="name">
+          <label for="ctAssunto">Assunto</label>
+          <select id="ctAssunto">
+            <option>Preciso de um guincho</option>
+            <option>Orçamento programado / transporte</option>
+            <option>Parceria: oficina, frota ou seguradora</option>
+            <option>Outro assunto</option>
+          </select>
+          <label for="ctMsg">Mensagem</label>
+          <textarea id="ctMsg" rows="4" placeholder="Conte o que você precisa..."></textarea>
+          <button class="btn btn-yellow btn-block" id="btnContato" type="button" style="margin-top:16px">Enviar pelo WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="zebra" aria-hidden="true"></div>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <div class="logo" data-logo style="margin-bottom:9px">GUINCHO<span>RÁPIDO</span></div>
+          <p>Guincho e reboque 24 horas em Americana e região, com cotação online e preço confirmado antes da saída.</p>
+        </div>
+        <div>
+          <h4>Navegação</h4>
+          <a href="#inicio">Início</a><a href="#servicos">Serviços</a><a href="#como-funciona">Como funciona</a>
+          <a href="#cotacao">Cotação online</a><a href="#area">Área de atendimento</a><a href="#contato">Contato</a>
+        </div>
+        <div>
+          <h4>Empresa</h4>
+          <a href="#" data-open-panel>Painel interno (demonstração)</a>
+          <a href="#sobre">Sobre nós</a><a href="#frota">Nossa frota</a><a href="#faq">Perguntas frequentes</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span data-empresa>Guincho Rápido</span> · Americana/SP · Atendimento 24 horas<br>
+        Página demonstrativa criada por Adael Oliveira — devadaeloliveira.com.br<br>Foto do topo: Arths-at, via Wikimedia Commons (CC BY-SA 4.0) — trocar pela foto da frota real do cliente.
+      </div>
+    </div>
+  </footer>
+  <a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener">WhatsApp</a>
+  <nav class="bottom-bar" aria-label="Ações rápidas">
+    <a href="#" id="bottomCall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l1.5 5L8 11a13 13 0 0 0 5 5l2-2.5 5 1.5v4a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg><span>Ligar</span></a>
+    <a class="main" href="#cotacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg><span>Cotação</span></a>
+    <a class="wa" data-wa-link href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8c-1.2 0-2.4-.25-3.4-.7L4 20l.8-3.3A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4.5"/></svg><span>WhatsApp</span></a>
+  </nav>
+</div>
+
+<!-- ================= PAINEL INTERNO ================= -->
+<div id="view-painel" class="hidden">
+  <div id="painelGate" class="gate">
+    <div class="card">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 17h2M6 17h12M20 17h2"/><path d="M4 17V7h9l5 5v5"/><path d="M13 7v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M4 7 2.5 4"/></svg></div>
+      <div class="logo" data-logo style="margin-bottom:6px">GUINCHO<span>RÁPIDO</span></div>
+      <h2>Painel interno</h2>
+      <p>Área da empresa: chamados, clientes, financeiro, frota e motoristas.<br>Esta é uma <b>demonstração</b> com dados de exemplo — sem login real.</p>
+      <button class="btn btn-yellow btn-block" id="btnEntrarPainel" type="button">Entrar como demonstração</button>
+      <button class="btn btn-outline-d btn-block" type="button" data-back-site style="margin-top:11px">← Voltar ao site</button>
+    </div>
+  </div>
+
+  <div id="painelApp" class="panel-shell hidden">
+    <aside class="sidebar">
+      <div class="logo" data-logo>GUINCHO<span>RÁPIDO</span></div>
+      <div class="panel-tag">Painel interno · demonstração</div>
+      <nav class="side-nav" id="sideNav">
+        <button type="button" data-tab="dashboard" class="active">Dashboard</button>
+        <button type="button" data-tab="chamados">Chamados<span class="badge-count hidden" data-new-badge>0</span></button>
+        <button type="button" data-tab="clientes">Clientes</button>
+        <button type="button" data-tab="financeiro">Financeiro</button>
+        <button type="button" data-tab="frota">Frota</button>
+        <button type="button" data-tab="motoristas">Motoristas</button>
+        <button type="button" data-tab="config">Configurações</button>
+      </nav>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost btn-sm back-site" type="button" data-back-site>← Voltar ao site</button>
+    </aside>
+
+    <main class="panel-main">
+      <!-- DASHBOARD -->
+      <div class="tab-page" id="tab-dashboard">
+        <div class="panel-head">
+          <div><h2>Dashboard</h2><div class="sub" id="dashData">Resumo da operação</div></div>
+          <button class="btn btn-yellow btn-sm" type="button" id="btnNovoChamadoDash">+ Novo chamado</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="l">Chamados hoje</div><div class="v" id="kpiHoje">—</div><div class="d" id="kpiHojeD">—</div></div>
+          <div class="kpi"><div class="l">Em andamento</div><div class="v blue" id="kpiAndamento">—</div><div class="d" id="kpiNovosD">—</div></div>
+          <div class="kpi"><div class="l">Faturamento hoje</div><div class="v green" id="kpiFatHoje">—</div><div class="d" id="kpiFatMesD">—</div></div>
+          <div class="kpi"><div class="l">Ticket médio</div><div class="v yellow" id="kpiTicket">—</div><div class="d">chamados concluídos (mês)</div></div>
+        </div>
+        <div class="panel-grid">
+          <div class="panel-card">
+            <h3>Faturamento da semana</h3>
+            <div class="sub">Chamados concluídos por dia · valor no topo de cada barra</div>
+            <div class="chart" id="chartSemana"></div>
+          </div>
+          <div class="panel-card">
+            <h3>Precisa de atenção</h3>
+            <div class="sub">Chamados novos aguardando confirmação</div>
+            <div class="simple-list" id="dashNovos"></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Chamados recentes</h3>
+          <div class="sub">Últimos chamados registrados na operação</div>
+          <div class="call-list" id="dashRecentes"></div>
+        </div>
+      </div>
+
+      <!-- CHAMADOS -->
+      <div class="tab-page hidden" id="tab-chamados">
+        <div class="panel-head">
+          <div><h2>Chamados</h2><div class="sub">Despacho e acompanhamento dos atendimentos</div></div>
+          <button class="btn btn-yellow btn-sm" type="button" id="btnToggleNovo">+ Novo chamado manual</button>
+        </div>
+        <div class="panel-card hidden" id="formNovoCard">
+          <h3>Novo chamado manual</h3>
+          <div class="sub">Para pedidos que chegam por telefone ou WhatsApp direto</div>
+          <div class="form-grid">
+            <div><label for="ncCliente">Cliente</label><input id="ncCliente" placeholder="Nome do cliente"></div>
+            <div><label for="ncTelefone">Telefone / WhatsApp</label><input id="ncTelefone" placeholder="(19) 90000-0000"></div>
+            <div><label for="ncVeiculo">Veículo</label><input id="ncVeiculo" placeholder="Ex.: Onix 1.0"></div>
+            <div><label for="ncPlaca">Placa</label><input id="ncPlaca" placeholder="ABC1D23" style="text-transform:uppercase"></div>
+            <div><label for="ncOrigem">Origem</label><input id="ncOrigem" placeholder="Onde o veículo está"></div>
+            <div><label for="ncDestino">Destino</label><input id="ncDestino" placeholder="Para onde vai"></div>
+            <div><label for="ncValor">Valor combinado (R$)</label><input id="ncValor" type="number" min="0" step="1" placeholder="Ex.: 220"></div>
+            <div><label for="ncMotorista">Motorista</label><select id="ncMotorista"></select></div>
+            <div><label for="ncPagamento">Forma de pagamento</label>
+              <select id="ncPagamento"><option>Pix</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Dinheiro</option><option>Faturado (empresa)</option></select></div>
+            <div><label for="ncCanal">Canal do pedido</label>
+              <select id="ncCanal"><option>WhatsApp</option><option>Telefone</option><option>Site</option><option>Seguradora</option><option>Oficina parceira</option></select></div>
+          </div>
+          <label for="ncObs">Observações</label>
+          <textarea id="ncObs" rows="2" placeholder="Ex.: veículo travado, garagem de prédio..."></textarea>
+          <div class="err" id="ncErr"></div>
+          <button class="btn btn-yellow btn-block" id="btnSalvarChamado" type="button" style="margin-top:16px">Registrar chamado</button>
+        </div>
+        <div class="toolbar">
+          <input type="search" id="buscaChamado" placeholder="Buscar por cliente, placa, veículo, bairro...">
+          <select id="filtroStatus">
+            <option value="">Todos os status</option>
+          </select>
+        </div>
+        <div class="call-list" id="listaChamados"></div>
+      </div>
+
+      <!-- CLIENTES -->
+      <div class="tab-page hidden" id="tab-clientes">
+        <div class="panel-head">
+          <div><h2>Clientes</h2><div class="sub">Histórico resumido a partir dos chamados</div></div>
+        </div>
+        <div class="toolbar"><input type="search" id="buscaCliente" placeholder="Buscar cliente..."></div>
+        <div class="simple-list" id="listaClientes"></div>
+      </div>
+
+      <!-- FINANCEIRO -->
+      <div class="tab-page hidden" id="tab-financeiro">
+        <div class="panel-head">
+          <div><h2>Financeiro</h2><div class="sub">Receitas, recebimentos e comissões (demonstração)</div></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="l">Receita hoje</div><div class="v green" id="finHoje">—</div><div class="d">chamados concluídos hoje</div></div>
+          <div class="kpi"><div class="l">Receita do mês</div><div class="v green" id="finMes">—</div><div class="d" id="finMesD">—</div></div>
+          <div class="kpi"><div class="l">A receber</div><div class="v yellow" id="finReceber">—</div><div class="d" id="finReceberD">—</div></div>
+          <div class="kpi"><div class="l">Comissões do mês</div><div class="v blue" id="finComissoes">—</div><div class="d" id="finComissoesD">—</div></div>
+        </div>
+        <div class="panel-grid">
+          <div class="panel-card">
+            <h3>Receita por forma de pagamento</h3>
+            <div class="sub">Chamados concluídos no mês</div>
+            <div class="fin-rows" id="finPagamentos"></div>
+          </div>
+          <div class="panel-card">
+            <h3>Comissões por motorista</h3>
+            <div class="sub" id="finComissaoSub">Sobre chamados concluídos no mês</div>
+            <div class="fin-rows" id="finComissaoLista"></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <h3>Contas a receber</h3>
+          <div class="sub">Chamados concluídos ainda não baixados — toque em “Marcar pago” para baixar</div>
+          <div class="simple-list" id="finAReceber"></div>
+        </div>
+      </div>
+
+      <!-- FROTA -->
+      <div class="tab-page hidden" id="tab-frota">
+        <div class="panel-head">
+          <div><h2>Frota</h2><div class="sub">Veículos da empresa e situação atual</div></div>
+          <button class="btn btn-yellow btn-sm" type="button" data-ir-cadastro="cfgFrotaCard">+ Cadastrar caminhão</button>
+        </div>
+        <div class="simple-list" id="listaFrota"></div>
+      </div>
+
+      <!-- MOTORISTAS -->
+      <div class="tab-page hidden" id="tab-motoristas">
+        <div class="panel-head">
+          <div><h2>Motoristas</h2><div class="sub" id="motoristasSub">Equipe de plantão e comissões</div></div>
+          <button class="btn btn-yellow btn-sm" type="button" data-ir-cadastro="cfgMotoristasCard">+ Cadastrar motorista</button>
+        </div>
+        <div class="simple-list" id="listaMotoristas"></div>
+      </div>
+
+      <!-- CONFIGURAÇÕES / CADASTROS -->
+      <div class="tab-page hidden" id="tab-config">
+        <div class="panel-head">
+          <div><h2>Configurações e cadastros</h2><div class="sub">Empresa, preços, motoristas e caminhões — tudo alimenta o site e o painel na hora. Salvo neste navegador (demonstração).</div></div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Empresa</h3>
+          <div class="sub">Nome e WhatsApp que aparecem no site e recebem os pedidos</div>
+          <div class="form-grid">
+            <div><label for="cfgEmpresa">Nome da empresa</label><input id="cfgEmpresa"></div>
+            <div><label for="cfgWhatsapp">WhatsApp da empresa (DDI+DDD+número)</label><input id="cfgWhatsapp" inputmode="numeric" placeholder="5519999990000"></div>
+          </div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Preços da cotação</h3>
+          <div class="sub">A conta que o cliente vê no site</div>
+          <div class="form-grid">
+            <div><label for="cfgTaxaBase">Preço de saída (R$)</label><input id="cfgTaxaBase" type="number" min="0" step="1" inputmode="decimal"></div>
+            <div><label for="cfgValorKm">Preço por km rodado (R$)</label><input id="cfgValorKm" type="number" min="0" step="0.1" inputmode="decimal"></div>
+            <div><label for="cfgMargem">Margem da faixa estimada (± %)</label><input id="cfgMargem" type="number" min="0" max="50" step="1" inputmode="numeric"></div>
+          </div>
+          <div class="formula-note" id="formulaNota">Valor = (saída + km da rota completa × preço/km) × tipo de veículo + serviços extras marcados. O cliente vê uma faixa de ± margem em volta desse valor.</div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Preço por tipo de veículo</h3>
+          <div class="sub">Multiplicador sobre a conta acima: 1,00 = preço cheio · 0,80 = 20% mais barato · 1,80 = 80% mais caro</div>
+          <div id="cfgTipos"></div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Serviços extras</h3>
+          <div class="sub">Preço fixo que o cliente pode marcar na cotação e soma no valor final. Desligue o que não oferece.</div>
+          <div id="cfgExtras"></div>
+          <div class="add-row">
+            <div><label for="novoExtraNome">Novo serviço extra</label><input id="novoExtraNome" placeholder="Ex.: Troca de pneu no local"></div>
+            <div><label for="novoExtraPreco">Preço (R$)</label><input id="novoExtraPreco" type="number" min="0" step="1" inputmode="decimal" placeholder="60"></div>
+            <button class="btn btn-outline-d" id="btnAddExtra" type="button">+ Adicionar</button>
+          </div>
+          <div class="form-err" id="extraErr"></div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Comissões</h3>
+          <div class="sub">Percentual padrão sobre cada chamado concluído. Cada motorista pode ter o seu, no cadastro abaixo.</div>
+          <div class="form-grid">
+            <div><label for="cfgComissao">Comissão padrão do motorista (%)</label><input id="cfgComissao" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+          </div>
+          <button class="btn btn-yellow btn-block" id="btnSalvarConfig" type="button" style="margin-top:18px">Salvar empresa, preços e comissões</button>
+        </div>
+
+        <div class="panel-card cfg-section" id="cfgMotoristasCard">
+          <h3>Motoristas</h3>
+          <div class="sub">Quem aparece para atribuição nos chamados, na aba Motoristas e nas comissões</div>
+          <div class="simple-list" id="listaCfgMotoristas"></div>
+          <div class="cad-form">
+            <h4 id="formMotoristaTitulo">Cadastrar motorista</h4>
+            <div class="form-grid">
+              <div><label for="motNome">Nome *</label><input id="motNome" placeholder="Nome do motorista" autocomplete="off"></div>
+              <div><label for="motTelefone">Telefone / WhatsApp</label><input id="motTelefone" placeholder="(19) 90000-0000" inputmode="tel" autocomplete="off"></div>
+              <div><label for="motCnh">CNH (categoria, opcional)</label><input id="motCnh" placeholder="Ex.: D" autocomplete="off"></div>
+              <div><label for="motComissao">Comissão individual % (vazio = padrão)</label><input id="motComissao" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="Ex.: 25"></div>
+              <div><label for="motStatus">Situação</label>
+                <select id="motStatus"><option>Disponível</option><option>Em atendimento</option><option>Folga</option></select></div>
+            </div>
+            <div class="form-err" id="motErr"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+              <button class="btn btn-yellow" id="btnSalvarMotorista" type="button" style="flex:1 1 200px">Cadastrar motorista</button>
+              <button class="btn btn-outline-d hidden" id="btnCancelarMotorista" type="button">Cancelar edição</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card cfg-section" id="cfgFrotaCard">
+          <h3>Caminhões da frota</h3>
+          <div class="sub">Veículos da empresa que aparecem na aba Frota</div>
+          <div class="simple-list" id="listaCfgFrota"></div>
+          <div class="cad-form">
+            <h4 id="formFrotaTitulo">Cadastrar caminhão</h4>
+            <div class="form-grid">
+              <div><label for="froNome">Identificação *</label><input id="froNome" placeholder="Ex.: Plataforma leve 04" autocomplete="off"></div>
+              <div><label for="froPlaca">Placa *</label><input id="froPlaca" placeholder="ABC1D23" style="text-transform:uppercase" autocomplete="off"></div>
+              <div><label for="froTipo">Tipo</label>
+                <select id="froTipo"><option>Plataforma leve</option><option>Plataforma pesada</option><option>Lança / reboque</option><option>Socorro mecânico / bateria</option><option>Outro</option></select></div>
+              <div><label for="froAno">Ano (opcional)</label><input id="froAno" type="number" min="1950" max="2100" step="1" inputmode="numeric" placeholder="Ex.: 2021"></div>
+              <div><label for="froStatus">Situação</label>
+                <select id="froStatus"><option>Disponível</option><option>Em atendimento</option><option>Manutenção</option></select></div>
+              <div><label for="froMotorista">Motorista vinculado (opcional)</label><select id="froMotorista"></select></div>
+            </div>
+            <div class="form-err" id="froErr"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+              <button class="btn btn-yellow" id="btnSalvarFrota" type="button" style="flex:1 1 200px">Cadastrar caminhão</button>
+              <button class="btn btn-outline-d hidden" id="btnCancelarFrota" type="button">Cancelar edição</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card cfg-section">
+          <h3>Demonstração</h3>
+          <div class="sub">Restaura chamados, motoristas, caminhões, preços e serviços para os dados de exemplo originais</div>
+          <button class="btn btn-outline-d" id="btnResetDemo" type="button">↺ Restaurar dados de exemplo</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ================= CONFIGURAÇÃO DA EMPRESA (placeholders editáveis) =================
+   Estes valores também podem ser editados em Painel interno → Configurações.
+   O que for salvo lá fica no localStorage deste navegador e passa a valer aqui. */
+const CONFIG_PADRAO = {
+  empresa: "Guincho Rápido",
+  whatsapp: "5519999990000",           // <-- número da empresa (DDI+DDD+número)
+  base: { lat: -22.7393, lng: -47.3319, nome: "Base — Americana/SP" },
+  taxaBase: 70,                         // valor de saída (R$)
+  valorKm: 4.00,                        // valor por km rodado (R$)
+  margem: 0.10,                         // faixa de variação do valor estimado (±10%)
+  comissaoPct: 20,                      // comissão padrão do motorista sobre o chamado (%)
+  tiposVeiculo: [                       // multiplicador do preço por tipo (editável no painel)
+    { id: "moto", nome: "Moto", mult: 0.8 },
+    { id: "carro", nome: "Carro de passeio", mult: 1 },
+    { id: "suv", nome: "SUV ou picape", mult: 1.15 },
+    { id: "van", nome: "Van ou utilitário", mult: 1.3 },
+    { id: "caminhao", nome: "Caminhão", mult: 1.8 }
+  ],
+  servicosExtras: [                     // preço fixo, cliente marca na cotação (editável no painel)
+    { id: "socorro", nome: "Socorro mecânico no local", preco: 80, ativo: true },
+    { id: "paneseca", nome: "Pane seca (levar combustível)", preco: 60, ativo: true },
+    { id: "bateria", nome: "Bateria / partida auxiliar", preco: 70, ativo: true },
+    { id: "porta", nome: "Abertura de porta (chave dentro)", preco: 90, ativo: true }
+  ]
+};
+function clonarPadrao() { return JSON.parse(JSON.stringify(CONFIG_PADRAO)); }
+let CONFIG = clonarPadrao();
+try {
+  const salvo = JSON.parse(localStorage.getItem("gr_config_v1") || "null");
+  if (salvo) {
+    CONFIG = { ...clonarPadrao(), ...salvo, base: CONFIG_PADRAO.base };
+    // migração v3 → v4: garante tipos/extras válidos sem perder o que já estava salvo
+    if (!Array.isArray(CONFIG.tiposVeiculo) || !CONFIG.tiposVeiculo.length)
+      CONFIG.tiposVeiculo = clonarPadrao().tiposVeiculo;
+    CONFIG.tiposVeiculo = CONFIG.tiposVeiculo
+      .filter(t => t && t.id && t.nome)
+      .map(t => ({ id: String(t.id), nome: String(t.nome), mult: Math.max(0, parseFloat(t.mult) || 0) }));
+    if (!Array.isArray(CONFIG.servicosExtras))
+      CONFIG.servicosExtras = clonarPadrao().servicosExtras;
+    CONFIG.servicosExtras = CONFIG.servicosExtras
+      .filter(s => s && s.id && s.nome)
+      .map(s => ({ id: String(s.id), nome: String(s.nome), preco: Math.max(0, parseFloat(s.preco) || 0), ativo: s.ativo !== false }));
+  }
+} catch (e) { CONFIG = clonarPadrao(); }
+function salvarConfig() {
+  const { base, ...salvar } = CONFIG;
+  localStorage.setItem("gr_config_v1", JSON.stringify(salvar));
+}
+function tipoVeiculoAtual() {
+  return CONFIG.tiposVeiculo.find(t => t.id === $("tipo").value) || CONFIG.tiposVeiculo[1] || CONFIG.tiposVeiculo[0];
+}
+
+const $ = id => document.getElementById(id);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const fmtBRL = v => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const fmtKm = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+}
+
+/* ================= DADOS DE EXEMPLO (demonstração) ================= */
+const STATUS = ["Novo", "Confirmado", "A caminho", "No local", "Transportando", "Concluído", "Cancelado"];
+const STATUS_CLASSE = { "Novo": "st-Novo", "Confirmado": "st-Confirmado", "A caminho": "st-ACaminho",
+  "No local": "st-NoLocal", "Transportando": "st-Transportando", "Concluído": "st-Concluido", "Cancelado": "st-Cancelado" };
+const EM_ANDAMENTO = ["Confirmado", "A caminho", "No local", "Transportando"];
+
+function diasAtras(dias, hora, minuto) {
+  const d = new Date(); d.setDate(d.getDate() - dias); d.setHours(hora, minuto || 0, 0, 0);
+  return d.toISOString();
+}
+function seedDB() {
+  const motoristas = [
+    { id: "m1", nome: "Carlos Mendes", telefone: "(19) 90000-1001", cnh: "D", comissaoPct: null, status: "Disponível", ativo: true },
+    { id: "m2", nome: "Júlio Ferreira", telefone: "(19) 90000-1002", cnh: "D", comissaoPct: 25, status: "Em atendimento", ativo: true },
+    { id: "m3", nome: "Anderson Rocha", telefone: "(19) 90000-1003", cnh: "C", comissaoPct: null, status: "Disponível", ativo: true },
+    { id: "m4", nome: "Paulo Vieira", telefone: "(19) 90000-1004", cnh: "E", comissaoPct: null, status: "Folga", ativo: true }
+  ];
+  const frota = [
+    { id: "f1", nome: "Plataforma leve 01", placa: "GRX1A01", tipo: "Plataforma leve", ano: 2021, status: "Disponível", motoristaId: "m1", ativo: true },
+    { id: "f2", nome: "Plataforma leve 02", placa: "GRX1A02", tipo: "Plataforma leve", ano: 2022, status: "Em atendimento", motoristaId: "m2", ativo: true },
+    { id: "f3", nome: "Plataforma pesada 01", placa: "GRX1A03", tipo: "Plataforma pesada", ano: 2020, status: "Disponível", motoristaId: "m3", ativo: true },
+    { id: "f4", nome: "Plataforma leve 03", placa: "GRX1A04", tipo: "Plataforma leve", ano: 2018, status: "Manutenção", motoristaId: "", ativo: true },
+    { id: "f5", nome: "Socorro rápido 01", placa: "GRX1A05", tipo: "Socorro mecânico / bateria", ano: 2019, status: "Disponível", motoristaId: "", ativo: true }
+  ];
+  let seq = 1041;
+  const c = (dias, hora, min, cliente, veiculo, placa, origem, destino, km, valor, motoristaId, status, pagamento, canal, pago) =>
+    ({ id: seq++, criadoEm: diasAtras(dias, hora, min), cliente, telefone: "(19) 90000-20" + String(seq % 100).padStart(2, "0"),
+       veiculo, placa, origem, destino, km, valor, motoristaId, status, pagamento, canal, pago: !!pago, obs: "" });
+  const chamados = [
+    c(6, 9, 12, "Mariana Costa", "HB20 1.0", "QRS4T56", "Centro, Americana", "Oficina Central, Nova Odessa", 18.4, 185, "m1", "Concluído", "Pix", "Site", true),
+    c(6, 15, 40, "Oficina do Roberto", "Strada Working", "KLM8N90", "Jardim Europa, Santa Bárbara d'Oeste", "Oficina do Roberto, Americana", 24.1, 230, "m2", "Concluído", "Faturado (empresa)", "Oficina parceira", false),
+    c(5, 8, 5, "Fernanda Almeida", "Onix Plus", "BCD2E34", "Estacionamento do mercado, Nova Odessa", "Residência, Nova Odessa", 9.6, 120, "m3", "Concluído", "Cartão de crédito", "WhatsApp", true),
+    c(5, 19, 22, "Thiago Santos", "Civic EXL", "FGH5J67", "Rod. Anhanguera km 120, Americana", "Concessionária, Campinas", 58.3, 390, "m1", "Concluído", "Pix", "Telefone", true),
+    c(4, 11, 30, "Juliana Prado", "Argo Drive", "JKL9M12", "Vila Medon, Americana", "Oficina Central, Americana", 11.2, 135, "m2", "Concluído", "Pix", "Site", true),
+    c(4, 22, 48, "Marcos Oliveira", "S10 LTZ", "MNP3Q45", "Centro, Sumaré", "Residência, Hortolândia", 31.7, 320, "m3", "Concluído", "Cartão de débito", "WhatsApp", true),
+    c(3, 7, 15, "Beatriz Lima", "Kwid Zen", "PQR6S78", "Jardim Girassol, Americana", "Oficina Central, Nova Odessa", 16.9, 175, "m1", "Concluído", "Pix", "Site", true),
+    c(3, 14, 3, "Seguradora (exemplo)", "Corolla XEi", "STU9V01", "Centro, Limeira", "Pátio credenciado, Americana", 44.5, 340, "m2", "Concluído", "Faturado (empresa)", "Seguradora", false),
+    c(2, 10, 26, "Rafael Duarte", "Moto CG 160", "VWX2Y34", "Praça Central, Santa Bárbara d'Oeste", "Moto peças, Americana", 15.8, 130, "m3", "Concluído", "Dinheiro", "WhatsApp", true),
+    c(2, 18, 51, "Camila Ribeiro", "Tracker LT", "YZA5B67", "Shopping, Americana", "Residência, Santa Bárbara d'Oeste", 21.3, 245, "m1", "Concluído", "Cartão de crédito", "Site", true),
+    c(1, 9, 37, "Diego Martins", "Gol 1.6", "CDE8F90", "Jardim São Paulo, Americana", "Oficina Central, Americana", 10.4, 130, "m2", "Concluído", "Pix", "Telefone", true),
+    c(1, 16, 19, "Larissa Gomes", "Polo Highline", "FGH1J23", "Centro, Nova Odessa", "Concessionária, Americana", 14.6, 165, "m3", "Concluído", "Pix", "Site", false),
+    c(0, 8, 14, "Bruno Carvalho", "Renegade Sport", "KLM4N56", "Av. Brasil, Americana", "Oficina Central, Nova Odessa", 19.0, 215, "m1", "Concluído", "Pix", "Site", true),
+    c(0, 10, 42, "Aline Ferreira", "Fit EX", "NPQ7R89", "Jardim da Cidade, Americana", "Residência, Americana", 8.9, 115, "m2", "Transportando", "Pix", "WhatsApp", false),
+    c(0, 11, 5, "Felipe Andrade", "Hilux SRX", "RST0U12", "Rod. Anhanguera km 128, Sumaré", "Oficina Central, Americana", 36.2, 380, "m2", "A caminho", "Cartão de crédito", "Telefone", false),
+    c(0, 11, 38, "Patrícia Nunes", "Sandero Stepway", "UVW3X45", "Centro, Santa Bárbara d'Oeste", "Oficina Central, Americana", 20.7, 205, "", "Novo", "Pix", "Site", false)
+  ];
+  return { motoristas, frota, chamados, proximoId: seq };
+}
+
+let DB;
+function migrarDB(db) { // v3 → v4: completa campos novos sem apagar o salvo
+  if (!Array.isArray(db.motoristas)) db.motoristas = [];
+  if (!Array.isArray(db.frota)) db.frota = [];
+  db.motoristas.forEach(m => {
+    if (m.ativo === undefined) m.ativo = true;
+    if (m.cnh === undefined) m.cnh = "";
+    if (m.comissaoPct === undefined) m.comissaoPct = null;
+    if (!m.status) m.status = "Disponível";
+    if (!m.telefone) m.telefone = "";
+  });
+  db.frota.forEach(f => {
+    if (f.ativo === undefined) f.ativo = true;
+    if (f.ano === undefined) f.ano = "";
+    if (!f.status) f.status = "Disponível";
+    if (f.motoristaId === undefined) f.motoristaId = "";
+  });
+  if (!db.proximoId) db.proximoId = Math.max(0, ...db.chamados.map(c => c.id || 0)) + 1;
+  return db;
+}
+function carregarDB() {
+  try {
+    const salvo = JSON.parse(localStorage.getItem("gr_db_v1") || "null");
+    if (salvo && Array.isArray(salvo.chamados)) return migrarDB(salvo);
+  } catch (e) { /* recria */ }
+  const novo = seedDB();
+  localStorage.setItem("gr_db_v1", JSON.stringify(novo));
+  return novo;
+}
+DB = carregarDB();
+function salvarDB() { localStorage.setItem("gr_db_v1", JSON.stringify(DB)); }
+function motoristaNome(id) { const m = DB.motoristas.find(x => x.id === id); return m ? m.nome : "Sem motorista"; }
+function mesmoDia(iso, ref) {
+  const d = new Date(iso), r = ref || new Date();
+  return d.getFullYear() === r.getFullYear() && d.getMonth() === r.getMonth() && d.getDate() === r.getDate();
+}
+function mesmoMes(iso) { const d = new Date(iso), r = new Date(); return d.getFullYear() === r.getFullYear() && d.getMonth() === r.getMonth(); }
+function fmtDataHora(iso) {
+  const d = new Date(iso);
+  const hoje = mesmoDia(iso), ontem = mesmoDia(iso, new Date(Date.now() - 864e5));
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (hoje) return "hoje " + hora;
+  if (ontem) return "ontem " + hora;
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + hora;
+}
+function comissaoPctDe(motoristaId) {
+  const m = DB.motoristas.find(x => x.id === motoristaId);
+  return (m && m.comissaoPct !== null && m.comissaoPct !== undefined && m.comissaoPct !== "")
+    ? Number(m.comissaoPct) : CONFIG.comissaoPct;
+}
+function comissaoDe(chamado) { return chamado.valor * comissaoPctDe(chamado.motoristaId) / 100; }
+function motoristasAtivos() { return DB.motoristas.filter(m => m.ativo !== false); }
+function mascaraTelefone(v) {
+  const d = String(v || "").replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d ? "(" + d : "";
+  if (d.length <= 6) return "(" + d.slice(0, 2) + ") " + d.slice(2);
+  if (d.length <= 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+  return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
+}
+["telefone", "ncTelefone", "motTelefone"].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener("input", () => { el.value = mascaraTelefone(el.value); });
+});
+
+/* ================= NAVEGAÇÃO SITE ⇄ PAINEL ================= */
+function atualizarBadges() {
+  const novos = DB.chamados.filter(c => c.status === "Novo").length;
+  $$("[data-new-badge]").forEach(b => { b.textContent = novos; b.classList.toggle("hidden", novos === 0); });
+}
+function mostrarSite() {
+  $("view-painel").classList.add("hidden");
+  $("view-site").classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+  setTimeout(() => { if (window.__map) window.__map.invalidateSize(); }, 60);
+}
+function mostrarPainel(tab) {
+  $("view-site").classList.add("hidden");
+  $("view-painel").classList.remove("hidden");
+  window.scrollTo({ top: 0 });
+  if (sessionStorage.getItem("gr_painel_demo") === "1") abrirPainelApp(tab);
+}
+function abrirPainelApp(tab) {
+  sessionStorage.setItem("gr_painel_demo", "1");
+  $("painelGate").classList.add("hidden");
+  $("painelApp").classList.remove("hidden");
+  renderTudo();
+  if (tab) trocarTab(tab);
+}
+function trocarTab(tab) {
+  $$("#sideNav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  $$(".tab-page").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+  window.scrollTo({ top: 0 });
+}
+$$("[data-open-panel]").forEach(el => el.addEventListener("click", ev => {
+  ev.preventDefault();
+  mostrarPainel(el.hasAttribute("data-open-chamados") ? "chamados" : undefined);
+}));
+$$("[data-back-site]").forEach(el => el.addEventListener("click", mostrarSite));
+$("btnEntrarPainel").addEventListener("click", () => abrirPainelApp());
+$$("#sideNav button").forEach(b => b.addEventListener("click", () => trocarTab(b.dataset.tab)));
+
+/* ================= RENDER: CHAMADO (card) ================= */
+function cardChamado(c, compacto) {
+  const idx = STATUS.indexOf(c.status);
+  const podeAvancar = idx >= 0 && idx < STATUS.length - 2; // até Transportando → Concluído
+  const proximo = podeAvancar ? STATUS[idx + 1] : null;
+  const opcoesMotorista = ['<option value="">Sem motorista</option>']
+    .concat(DB.motoristas
+      .filter(m => m.ativo !== false || m.id === c.motoristaId)
+      .map(m => `<option value="${m.id}" ${m.id === c.motoristaId ? "selected" : ""}>${esc(m.nome)}${m.ativo === false ? " (inativo)" : ""}</option>`)).join("");
+  const acoes = compacto ? "" : `
+    <div class="call-actions">
+      <select data-acao="motorista" data-id="${c.id}" aria-label="Motorista do chamado ${c.id}">${opcoesMotorista}</select>
+      ${proximo ? `<button class="mini-btn primary" type="button" data-acao="avancar" data-id="${c.id}">Avançar → ${proximo}</button>` : ""}
+      ${c.status === "Concluído" && !c.pago ? `<button class="mini-btn" type="button" data-acao="pagar" data-id="${c.id}">Marcar pago</button>` : ""}
+      ${c.status !== "Concluído" && c.status !== "Cancelado" ? `<button class="mini-btn danger" type="button" data-acao="cancelar" data-id="${c.id}">Cancelar</button>` : ""}
+    </div>`;
+  return `
+  <article class="call ${c.status === "Novo" ? "new" : ""}">
+    <div class="call-top">
+      <span class="call-id">Chamado <b>#${c.id}</b> · ${fmtDataHora(c.criadoEm)} · via ${esc(c.canal)}</span>
+      <span class="status ${STATUS_CLASSE[c.status]}">${c.status}</span>
+    </div>
+    <div class="call-route"><b>${esc(c.cliente)}</b> — ${esc(c.veiculo)}${c.placa ? " · " + esc(c.placa) : ""}<br>
+      ${esc(c.origem)} <span class="arr">→</span> ${esc(c.destino)}</div>
+    <div class="call-meta">
+      <span>Valor <b>${fmtBRL(c.valor)}</b>${c.status === "Concluído" ? (c.pago ? " · pago" : " · a receber") : ""}</span>
+      <span>Motorista <b>${esc(motoristaNome(c.motoristaId))}</b></span>
+      ${c.km ? `<span>Rota <b>${fmtKm(c.km)}</b></span>` : ""}
+      <span>Pagamento <b>${esc(c.pagamento)}</b></span>
+      ${c.telefone ? `<span>Tel. <b>${esc(c.telefone)}</b></span>` : ""}
+    </div>
+    ${acoes}
+  </article>`;
+}
+function ligarAcoesChamados(container) {
+  container.querySelectorAll("[data-acao]").forEach(el => {
+    const id = Number(el.dataset.id);
+    if (el.dataset.acao === "motorista") {
+      el.addEventListener("change", () => {
+        const c = DB.chamados.find(x => x.id === id); if (!c) return;
+        c.motoristaId = el.value; salvarDB(); renderTudo();
+        toast(el.value ? `Chamado #${id} atribuído a ${motoristaNome(el.value)}.` : `Chamado #${id} ficou sem motorista.`);
+      });
+    } else {
+      el.addEventListener("click", () => {
+        const c = DB.chamados.find(x => x.id === id); if (!c) return;
+        if (el.dataset.acao === "avancar") {
+          c.status = STATUS[STATUS.indexOf(c.status) + 1];
+          toast(`Chamado #${id} agora está: ${c.status}.`);
+        } else if (el.dataset.acao === "cancelar") {
+          c.status = "Cancelado"; toast(`Chamado #${id} cancelado.`);
+        } else if (el.dataset.acao === "pagar") {
+          c.pago = true; toast(`Chamado #${id} baixado como pago.`);
+        }
+        salvarDB(); renderTudo();
+      });
+    }
+  });
+}
+
+/* ================= RENDER: DASHBOARD ================= */
+function renderDashboard() {
+  const hoje = DB.chamados.filter(c => mesmoDia(c.criadoEm) && c.status !== "Cancelado");
+  const andamento = DB.chamados.filter(c => EM_ANDAMENTO.includes(c.status));
+  const novos = DB.chamados.filter(c => c.status === "Novo");
+  const concluidosHoje = DB.chamados.filter(c => c.status === "Concluído" && mesmoDia(c.criadoEm));
+  const concluidosMes = DB.chamados.filter(c => c.status === "Concluído" && mesmoMes(c.criadoEm));
+  const fatHoje = concluidosHoje.reduce((s, c) => s + c.valor, 0);
+  const fatMes = concluidosMes.reduce((s, c) => s + c.valor, 0);
+  $("dashData").textContent = "Resumo de " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  $("kpiHoje").textContent = hoje.length;
+  $("kpiHojeD").textContent = concluidosHoje.length + " concluído(s) hoje";
+  $("kpiAndamento").textContent = andamento.length;
+  $("kpiNovosD").textContent = novos.length + " novo(s) aguardando confirmação";
+  $("kpiFatHoje").textContent = fmtBRL(fatHoje);
+  $("kpiFatMesD").textContent = fmtBRL(fatMes) + " no mês";
+  $("kpiTicket").textContent = concluidosMes.length ? fmtBRL(fatMes / concluidosMes.length) : "—";
+
+  // gráfico da semana (últimos 7 dias)
+  const dias = [];
+  for (let i = 6; i >= 0; i--) {
+    const ref = new Date(Date.now() - i * 864e5);
+    const doDia = DB.chamados.filter(c => c.status === "Concluído" && mesmoDia(c.criadoEm, ref));
+    dias.push({ ref, valor: doDia.reduce((s, c) => s + c.valor, 0), qtd: doDia.length, hoje: i === 0 });
+  }
+  const max = Math.max(...dias.map(d => d.valor), 1);
+  const fmtCompacto = v => v >= 1000
+    ? "R$ " + (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k"
+    : fmtBRL(v);
+  $("chartSemana").innerHTML = dias.map(d => `
+    <div class="bar-col">
+      <div class="bar-val">${d.valor ? fmtCompacto(d.valor) : "R$ 0"}</div>
+      <div class="bar ${d.hoje ? "today" : ""}" style="height:${Math.max(3, d.valor / max * 58)}%" title="${fmtBRL(d.valor)} · ${d.qtd} chamado(s)"></div>
+      <div class="bar-lbl">${d.hoje ? "Hoje" : d.ref.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}</div>
+    </div>`).join("");
+
+  $("dashNovos").innerHTML = novos.length
+    ? novos.map(c => `<div class="simple-item"><div><b>#${c.id} · ${esc(c.cliente)}</b><div class="meta">${esc(c.origem)} → ${esc(c.destino)} · ${fmtBRL(c.valor)}</div></div><button class="mini-btn primary" type="button" data-ir-chamados>Atender</button></div>`).join("")
+    : '<div class="empty">Nenhum chamado novo. Tudo sob controle ✓</div>';
+  $$("#dashNovos [data-ir-chamados]").forEach(b => b.addEventListener("click", () => trocarTab("chamados")));
+
+  const recentes = [...DB.chamados].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).slice(0, 5);
+  $("dashRecentes").innerHTML = recentes.map(c => cardChamado(c, true)).join("");
+}
+
+/* ================= RENDER: CHAMADOS ================= */
+function renderChamados() {
+  const filtro = $("filtroStatus").value;
+  const busca = $("buscaChamado").value.trim().toLowerCase();
+  let lista = [...DB.chamados].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm));
+  if (filtro) lista = lista.filter(c => c.status === filtro);
+  if (busca) lista = lista.filter(c => [c.cliente, c.veiculo, c.placa, c.origem, c.destino, String(c.id)]
+    .join(" ").toLowerCase().includes(busca));
+  $("listaChamados").innerHTML = lista.length
+    ? lista.map(c => cardChamado(c, false)).join("")
+    : '<div class="empty">Nenhum chamado encontrado com esse filtro.</div>';
+  ligarAcoesChamados($("listaChamados"));
+}
+$("filtroStatus").innerHTML = '<option value="">Todos os status</option>' +
+  STATUS.map(s => `<option value="${s}">${s}</option>`).join("");
+$("filtroStatus").addEventListener("change", renderChamados);
+$("buscaChamado").addEventListener("input", renderChamados);
+
+function opcoesMotoristaSelect(sel, incluirVazio) {
+  const atual = sel.value;
+  sel.innerHTML = (incluirVazio ? '<option value="">Sem motorista</option>' : "") +
+    motoristasAtivos().map(m => `<option value="${m.id}">${esc(m.nome)} (${esc(m.status)})</option>`).join("");
+  if (atual && motoristasAtivos().some(m => m.id === atual)) sel.value = atual;
+}
+function abrirFormNovo() {
+  opcoesMotoristaSelect($("ncMotorista"), true);
+  $("formNovoCard").classList.remove("hidden");
+  $("formNovoCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("btnToggleNovo").addEventListener("click", () => {
+  if ($("formNovoCard").classList.contains("hidden")) abrirFormNovo();
+  else $("formNovoCard").classList.add("hidden");
+});
+$("btnNovoChamadoDash").addEventListener("click", () => { trocarTab("chamados"); abrirFormNovo(); });
+$("btnSalvarChamado").addEventListener("click", () => {
+  const cliente = $("ncCliente").value.trim(), origem = $("ncOrigem").value.trim(), destino = $("ncDestino").value.trim();
+  const valor = parseFloat($("ncValor").value);
+  const err = $("ncErr");
+  if (!cliente || !origem || !destino || !(valor > 0)) {
+    err.textContent = "Preencha cliente, origem, destino e o valor combinado para registrar.";
+    err.style.display = "block"; return;
+  }
+  err.style.display = "none";
+  const novo = {
+    id: DB.proximoId++, criadoEm: new Date().toISOString(), cliente,
+    telefone: $("ncTelefone").value.trim(), veiculo: $("ncVeiculo").value.trim() || "Veículo não informado",
+    placa: $("ncPlaca").value.trim().toUpperCase(), origem, destino, km: 0, valor,
+    motoristaId: $("ncMotorista").value, status: "Novo", pagamento: $("ncPagamento").value,
+    canal: $("ncCanal").value, pago: false, obs: $("ncObs").value.trim()
+  };
+  DB.chamados.push(novo); salvarDB(); renderTudo();
+  ["ncCliente", "ncTelefone", "ncVeiculo", "ncPlaca", "ncOrigem", "ncDestino", "ncValor", "ncObs"].forEach(id => $(id).value = "");
+  $("formNovoCard").classList.add("hidden");
+  toast(`Chamado #${novo.id} registrado como Novo.`);
+});
+
+/* ================= RENDER: CLIENTES / FINANCEIRO / FROTA / MOTORISTAS ================= */
+function renderClientes() {
+  const busca = $("buscaCliente").value.trim().toLowerCase();
+  const mapa = new Map();
+  DB.chamados.filter(c => c.status !== "Cancelado").forEach(c => {
+    const chave = c.cliente.toLowerCase();
+    if (!mapa.has(chave)) mapa.set(chave, { nome: c.cliente, telefone: c.telefone, chamados: 0, total: 0, ultimo: c.criadoEm });
+    const cli = mapa.get(chave);
+    cli.chamados++; if (c.status === "Concluído") cli.total += c.valor;
+    if (new Date(c.criadoEm) > new Date(cli.ultimo)) { cli.ultimo = c.criadoEm; if (c.telefone) cli.telefone = c.telefone; }
+  });
+  let lista = [...mapa.values()].sort((a, b) => b.chamados - a.chamados || b.total - a.total);
+  if (busca) lista = lista.filter(c => c.nome.toLowerCase().includes(busca));
+  $("listaClientes").innerHTML = lista.length ? lista.map(c => `
+    <div class="simple-item">
+      <div><b>${esc(c.nome)}</b><div class="meta">${c.telefone ? esc(c.telefone) + " · " : ""}último chamado ${fmtDataHora(c.ultimo)}</div></div>
+      <div style="text-align:right"><b>${c.chamados} chamado(s)</b><div class="meta">${fmtBRL(c.total)} em serviços concluídos</div></div>
+    </div>`).join("") : '<div class="empty">Nenhum cliente encontrado.</div>';
+}
+$("buscaCliente").addEventListener("input", renderClientes);
+
+function renderFinanceiro() {
+  const concluidos = DB.chamados.filter(c => c.status === "Concluído");
+  const hoje = concluidos.filter(c => mesmoDia(c.criadoEm));
+  const mes = concluidos.filter(c => mesmoMes(c.criadoEm));
+  const aReceber = concluidos.filter(c => !c.pago);
+  $("finHoje").textContent = fmtBRL(hoje.reduce((s, c) => s + c.valor, 0));
+  $("finMes").textContent = fmtBRL(mes.reduce((s, c) => s + c.valor, 0));
+  $("finMesD").textContent = mes.length + " chamado(s) concluído(s) no mês";
+  $("finReceber").textContent = fmtBRL(aReceber.reduce((s, c) => s + c.valor, 0));
+  $("finReceberD").textContent = aReceber.length + " chamado(s) aguardando baixa";
+  const comissoesMes = mes.reduce((s, c) => s + comissaoDe(c), 0);
+  $("finComissoes").textContent = fmtBRL(comissoesMes);
+  $("finComissoesD").textContent = "padrão " + CONFIG.comissaoPct + "% · individual quando cadastrada";
+  $("finComissaoSub").textContent = "Sobre chamados concluídos no mês, no % de cada motorista";
+
+  const porPagamento = {};
+  mes.forEach(c => { porPagamento[c.pagamento] = (porPagamento[c.pagamento] || 0) + c.valor; });
+  const pagamentos = Object.entries(porPagamento).sort((a, b) => b[1] - a[1]);
+  $("finPagamentos").innerHTML = pagamentos.length
+    ? pagamentos.map(([k, v]) => `<div class="fin-row"><span>${esc(k)}</span><b>${fmtBRL(v)}</b></div>`).join("")
+    : '<div class="empty">Sem receitas no mês ainda.</div>';
+
+  const porMotorista = DB.motoristas.map(m => ({
+    nome: m.nome, pct: comissaoPctDe(m.id),
+    qtd: mes.filter(c => c.motoristaId === m.id).length,
+    comissao: mes.filter(c => c.motoristaId === m.id).reduce((s, c) => s + comissaoDe(c), 0)
+  })).filter(m => m.qtd > 0).sort((a, b) => b.comissao - a.comissao);
+  $("finComissaoLista").innerHTML = porMotorista.length
+    ? porMotorista.map(m => `<div class="fin-row"><span>${esc(m.nome)} · ${m.qtd} chamado(s) · ${m.pct}%</span><b>${fmtBRL(m.comissao)}</b></div>`).join("")
+    : '<div class="empty">Sem comissões no mês ainda.</div>';
+
+  $("finAReceber").innerHTML = aReceber.length
+    ? [...aReceber].sort((a, b) => new Date(b.criadoEm) - new Date(a.criadoEm)).map(c => `
+      <div class="simple-item">
+        <div><b>#${c.id} · ${esc(c.cliente)}</b><div class="meta">${fmtDataHora(c.criadoEm)} · ${esc(c.pagamento)} · ${esc(c.origem)} → ${esc(c.destino)}</div></div>
+        <div style="display:flex;gap:10px;align-items:center"><b>${fmtBRL(c.valor)}</b>
+        <button class="mini-btn primary" type="button" data-baixar="${c.id}">Marcar pago</button></div>
+      </div>`).join("")
+    : '<div class="empty">Nada a receber. Tudo baixado ✓</div>';
+  $$("#finAReceber [data-baixar]").forEach(b => b.addEventListener("click", () => {
+    const c = DB.chamados.find(x => x.id === Number(b.dataset.baixar));
+    if (c) { c.pago = true; salvarDB(); renderTudo(); toast(`Chamado #${c.id} baixado como pago.`); }
+  }));
+}
+
+function pillStatus(status) {
+  const classe = status === "Disponível" ? "ok" : (status === "Manutenção" || status === "Folga" ? "off" : "busy");
+  return `<span class="pill ${classe}">${esc(status)}</span>`;
+}
+function renderFrota() {
+  $("listaFrota").innerHTML = DB.frota.length ? DB.frota.map(f => `
+    <div class="simple-item" ${f.ativo === false ? 'style="opacity:.62"' : ""}>
+      <div><b>${esc(f.nome)}</b> · ${esc(f.placa)}<div class="meta">${esc(f.tipo)}${f.ano ? " · ano " + esc(f.ano) : ""}${f.motoristaId ? " · motorista: " + esc(motoristaNome(f.motoristaId)) : " · sem motorista fixo"}</div></div>
+      ${f.ativo === false ? '<span class="pill off">Inativo</span>' : pillStatus(f.status)}
+    </div>`).join("") : '<div class="empty">Nenhum caminhão cadastrado. Cadastre em Configurações.</div>';
+}
+function renderMotoristas() {
+  $("motoristasSub").textContent = "Equipe de plantão · comissão padrão de " + CONFIG.comissaoPct + "% (individual quando cadastrada)";
+  $("listaMotoristas").innerHTML = DB.motoristas.length ? DB.motoristas.map(m => {
+    const hoje = DB.chamados.filter(c => c.motoristaId === m.id && mesmoDia(c.criadoEm) && c.status !== "Cancelado");
+    const mesConcluidos = DB.chamados.filter(c => c.motoristaId === m.id && c.status === "Concluído" && mesmoMes(c.criadoEm));
+    const comissao = mesConcluidos.reduce((s, c) => s + comissaoDe(c), 0);
+    const veiculo = DB.frota.find(f => f.motoristaId === m.id && f.ativo !== false);
+    return `
+    <div class="simple-item" ${m.ativo === false ? 'style="opacity:.62"' : ""}>
+      <div><b>${esc(m.nome)}</b><div class="meta">${esc(m.telefone || "sem telefone")}${m.cnh ? " · CNH " + esc(m.cnh) : ""} · comissão ${comissaoPctDe(m.id)}%${veiculo ? " · " + esc(veiculo.nome) + " (" + esc(veiculo.placa) + ")" : ""}</div></div>
+      <div style="display:flex;gap:14px;align-items:center;text-align:right">
+        <div><b>${hoje.length} hoje</b><div class="meta">comissão do mês: ${fmtBRL(comissao)}</div></div>
+        ${m.ativo === false ? '<span class="pill off">Inativo</span>' : pillStatus(m.status)}
+      </div>
+    </div>`;
+  }).join("") : '<div class="empty">Nenhum motorista cadastrado. Cadastre em Configurações.</div>';
+}
+
+/* ================= CONFIGURAÇÕES ================= */
+function preencherConfig() {
+  $("cfgEmpresa").value = CONFIG.empresa;
+  $("cfgWhatsapp").value = CONFIG.whatsapp;
+  $("cfgTaxaBase").value = CONFIG.taxaBase;
+  $("cfgValorKm").value = CONFIG.valorKm;
+  $("cfgMargem").value = Math.round(CONFIG.margem * 100);
+  $("cfgComissao").value = CONFIG.comissaoPct;
+  renderPrecosConfig();
+  atualizarFormulaNota();
+}
+function atualizarFormulaNota() {
+  const el = $("formulaNota"); if (!el) return;
+  el.textContent = "Exemplo da conta: saída " + fmtBRL(CONFIG.taxaBase) + " + rota de 20 km × " +
+    CONFIG.valorKm.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) + "/km = " +
+    fmtBRL(CONFIG.taxaBase + 20 * CONFIG.valorKm) + " para carro de passeio (×1,00), " +
+    "mais os extras marcados. O cliente vê a faixa de ±" + Math.round(CONFIG.margem * 100) + "% em volta do valor.";
+}
+function renderPrecosConfig() {
+  $("cfgTipos").innerHTML = CONFIG.tiposVeiculo.map(t => `
+    <div class="preco-row">
+      <div><label for="tipoMult-${esc(t.id)}">${esc(t.nome)}</label>
+      <div class="dica">${t.mult === 1 ? "Preço cheio da conta" : t.mult < 1
+        ? Math.round((1 - t.mult) * 100) + "% mais barato que o carro de passeio"
+        : Math.round((t.mult - 1) * 100) + "% mais caro que o carro de passeio"}</div></div>
+      <div class="sufixo"><input id="tipoMult-${esc(t.id)}" data-tipo-mult="${esc(t.id)}" type="number" min="0" step="0.05" inputmode="decimal" value="${t.mult}"><span>×</span></div>
+    </div>`).join("");
+  $("cfgExtras").innerHTML = CONFIG.servicosExtras.length ? CONFIG.servicosExtras.map(s => `
+    <div class="extra-row">
+      <div class="nome">${esc(s.nome)}<small>${s.ativo ? "Aparece na cotação do site" : "Oculto na cotação"}</small></div>
+      <input data-extra-preco="${esc(s.id)}" type="number" min="0" step="1" inputmode="decimal" value="${s.preco}" aria-label="Preço de ${esc(s.nome)}">
+      <label class="switch"><input type="checkbox" data-extra-ativo="${esc(s.id)}" ${s.ativo ? "checked" : ""}> Ofereço</label>
+    </div>`).join("") : '<div class="empty">Nenhum serviço extra cadastrado.</div>';
+}
+function renderTipoSelect() {
+  const sel = $("tipo"), atual = sel.value;
+  sel.innerHTML = CONFIG.tiposVeiculo.map(t =>
+    `<option value="${esc(t.id)}">${esc(t.nome)}${t.mult !== 1 ? " (" + (t.mult < 1 ? "−" : "+") + Math.round(Math.abs(t.mult - 1) * 100) + "%)" : ""}</option>`).join("");
+  sel.value = CONFIG.tiposVeiculo.some(t => t.id === atual) ? atual
+    : (CONFIG.tiposVeiculo.find(t => t.id === "carro") || CONFIG.tiposVeiculo[0]).id;
+}
+function renderExtrasCotacao() {
+  const marcados = new Set($$("#extrasCotacao input:checked").map(i => i.value));
+  const ativos = CONFIG.servicosExtras.filter(s => s.ativo);
+  $("extrasCotacao").innerHTML = ativos.length ? ativos.map(s => `
+    <label class="extra-opt ${marcados.has(s.id) ? "marcado" : ""}">
+      <input type="checkbox" value="${esc(s.id)}" ${marcados.has(s.id) ? "checked" : ""}>
+      <span class="nome">${esc(s.nome)}</span>
+      <span class="preco">+ ${fmtBRL(s.preco)}</span>
+    </label>`).join("")
+    : '<div style="color:var(--muted-d);font-size:14px">Nenhum serviço extra disponível no momento.</div>';
+  $$("#extrasCotacao input").forEach(i => i.addEventListener("change", () =>
+    i.closest(".extra-opt").classList.toggle("marcado", i.checked)));
+}
+function extrasSelecionados() {
+  const ids = new Set($$("#extrasCotacao input:checked").map(i => i.value));
+  return CONFIG.servicosExtras.filter(s => s.ativo && ids.has(s.id));
+}
+function aplicarConfigNoSite() {
+  $$("[data-empresa]").forEach(el => el.textContent = CONFIG.empresa);
+  const partes = CONFIG.empresa.trim().split(/\s+/);
+  const logoHtml = partes.length > 1
+    ? esc(partes.slice(0, -1).join(" ")).toUpperCase() + "<span>" + esc(partes[partes.length - 1]).toUpperCase() + "</span>"
+    : esc(CONFIG.empresa).toUpperCase();
+  $$("[data-logo]").forEach(el => el.innerHTML = logoHtml);
+  document.title = CONFIG.empresa + " — Guincho 24h em Americana e região | Cotação online";
+  const linkWa = "https://wa.me/" + CONFIG.whatsapp + "?text=" +
+    encodeURIComponent("Olá, " + CONFIG.empresa + "! Preciso de um guincho. Pode me passar o valor?");
+  $$("[data-wa-link]").forEach(a => a.href = linkWa);
+  $("waFloat").href = linkWa;
+  const digitos = CONFIG.whatsapp.replace(/\D/g, "");
+  const exibicao = digitos.length >= 12
+    ? "(" + digitos.slice(2, 4) + ") " + digitos.slice(4, 9) + "-" + digitos.slice(9)
+    : CONFIG.whatsapp;
+  $$("[data-wa-display]").forEach(el => el.textContent = exibicao);
+}
+$("btnSalvarConfig").addEventListener("click", () => {
+  CONFIG.empresa = $("cfgEmpresa").value.trim() || CONFIG_PADRAO.empresa;
+  CONFIG.whatsapp = $("cfgWhatsapp").value.replace(/\D/g, "") || CONFIG_PADRAO.whatsapp;
+  CONFIG.taxaBase = Math.max(0, parseFloat($("cfgTaxaBase").value) || 0);
+  CONFIG.valorKm = Math.max(0, parseFloat($("cfgValorKm").value) || 0);
+  CONFIG.margem = Math.min(50, Math.max(0, parseFloat($("cfgMargem").value) || 0)) / 100;
+  CONFIG.comissaoPct = Math.min(100, Math.max(0, parseFloat($("cfgComissao").value) || 0));
+  $$("[data-tipo-mult]").forEach(inp => {
+    const t = CONFIG.tiposVeiculo.find(x => x.id === inp.dataset.tipoMult);
+    if (t) t.mult = Math.max(0, parseFloat(inp.value) || 0);
+  });
+  $$("[data-extra-preco]").forEach(inp => {
+    const s = CONFIG.servicosExtras.find(x => x.id === inp.dataset.extraPreco);
+    if (s) s.preco = Math.max(0, parseFloat(inp.value) || 0);
+  });
+  $$("[data-extra-ativo]").forEach(inp => {
+    const s = CONFIG.servicosExtras.find(x => x.id === inp.dataset.extraAtivo);
+    if (s) s.ativo = inp.checked;
+  });
+  salvarConfig();
+  aplicarConfigNoSite(); renderTipoSelect(); renderExtrasCotacao();
+  preencherConfig(); renderTudo();
+  toast("Salvo. A cotação do site já usa os novos preços.");
+});
+$("btnAddExtra").addEventListener("click", () => {
+  const nome = $("novoExtraNome").value.trim();
+  const preco = parseFloat($("novoExtraPreco").value);
+  const err = $("extraErr");
+  if (!nome || !(preco >= 0)) {
+    err.textContent = "Informe o nome do serviço e um preço válido (pode ser R$ 0).";
+    err.style.display = "block"; return;
+  }
+  err.style.display = "none";
+  CONFIG.servicosExtras.push({ id: "extra" + Date.now(), nome, preco, ativo: true });
+  salvarConfig(); renderPrecosConfig(); renderExtrasCotacao();
+  $("novoExtraNome").value = ""; $("novoExtraPreco").value = "";
+  toast("Serviço extra \"" + nome + "\" adicionado e já aparece na cotação.");
+});
+$("btnResetDemo").addEventListener("click", () => {
+  DB = seedDB(); salvarDB();
+  CONFIG = clonarPadrao();
+  localStorage.removeItem("gr_config_v1");
+  cancelarEdicaoMotorista(); cancelarEdicaoFrota();
+  preencherConfig(); aplicarConfigNoSite(); renderTipoSelect(); renderExtrasCotacao(); renderTudo();
+  toast("Dados de exemplo restaurados (inclui cadastros e preços).");
+});
+
+/* ================= CADASTROS: MOTORISTAS E CAMINHÕES ================= */
+let editandoMotoristaId = null, editandoFrotaId = null, confirmandoExclusao = null;
+function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.floor(Math.random() * 999); }
+
+function renderCadastros() {
+  $("listaCfgMotoristas").innerHTML = DB.motoristas.length ? DB.motoristas.map(m => {
+    const qtd = DB.chamados.filter(c => c.motoristaId === m.id).length;
+    const confirmando = confirmandoExclusao === "mot:" + m.id;
+    return `
+    <div class="cad-item ${m.ativo === false ? "inativo" : ""}">
+      <div class="cad-top"><b>${esc(m.nome)}</b>
+        ${m.ativo === false ? '<span class="pill off">Inativo</span>' : pillStatus(m.status)}</div>
+      <div class="cad-meta">${esc(m.telefone || "sem telefone")}${m.cnh ? " · CNH " + esc(m.cnh) : ""} ·
+        comissão ${comissaoPctDe(m.id)}%${m.comissaoPct === null || m.comissaoPct === undefined ? " (padrão)" : " (individual)"} ·
+        ${qtd} chamado(s) no histórico</div>
+      <div class="cad-actions">
+        <button class="mini-btn" type="button" data-mot-editar="${m.id}">Editar</button>
+        <button class="mini-btn" type="button" data-mot-ativo="${m.id}">${m.ativo === false ? "Reativar" : "Inativar"}</button>
+        ${confirmando
+          ? `<button class="mini-btn danger" type="button" data-mot-excluir="${m.id}">Confirmar exclusão</button>
+             <button class="mini-btn" type="button" data-cancelar-exclusao>Voltar</button>`
+          : `<button class="mini-btn danger" type="button" data-mot-pedir-excluir="${m.id}">Excluir</button>`}
+      </div>
+    </div>`;
+  }).join("") : '<div class="empty">Nenhum motorista cadastrado ainda.</div>';
+
+  $("listaCfgFrota").innerHTML = DB.frota.length ? DB.frota.map(f => {
+    const confirmando = confirmandoExclusao === "fro:" + f.id;
+    return `
+    <div class="cad-item ${f.ativo === false ? "inativo" : ""}">
+      <div class="cad-top"><b>${esc(f.nome)}</b>
+        ${f.ativo === false ? '<span class="pill off">Inativo</span>' : pillStatus(f.status)}</div>
+      <div class="cad-meta">Placa ${esc(f.placa)} · ${esc(f.tipo)}${f.ano ? " · ano " + esc(f.ano) : ""} ·
+        ${f.motoristaId ? "motorista: " + esc(motoristaNome(f.motoristaId)) : "sem motorista vinculado"}</div>
+      <div class="cad-actions">
+        <button class="mini-btn" type="button" data-fro-editar="${f.id}">Editar</button>
+        <button class="mini-btn" type="button" data-fro-ativo="${f.id}">${f.ativo === false ? "Reativar" : "Inativar"}</button>
+        ${confirmando
+          ? `<button class="mini-btn danger" type="button" data-fro-excluir="${f.id}">Confirmar exclusão</button>
+             <button class="mini-btn" type="button" data-cancelar-exclusao>Voltar</button>`
+          : `<button class="mini-btn danger" type="button" data-fro-pedir-excluir="${f.id}">Excluir</button>`}
+      </div>
+    </div>`;
+  }).join("") : '<div class="empty">Nenhum caminhão cadastrado ainda.</div>';
+
+  opcoesMotoristaSelect($("froMotorista"), true);
+  ligarAcoesCadastros();
+}
+function ligarAcoesCadastros() {
+  $$("[data-mot-editar]").forEach(b => b.addEventListener("click", () => editarMotorista(b.dataset.motEditar)));
+  $$("[data-mot-ativo]").forEach(b => b.addEventListener("click", () => {
+    const m = DB.motoristas.find(x => x.id === b.dataset.motAtivo); if (!m) return;
+    m.ativo = m.ativo === false ? true : false;
+    salvarDB(); renderTudo();
+    toast(m.ativo ? m.nome + " reativado e já aparece nos chamados." : m.nome + " inativado — some das atribuições, histórico fica.");
+  }));
+  $$("[data-mot-pedir-excluir]").forEach(b => b.addEventListener("click", () => {
+    const m = DB.motoristas.find(x => x.id === b.dataset.motPedirExcluir); if (!m) return;
+    if (DB.chamados.some(c => c.motoristaId === m.id)) {
+      m.ativo = false; salvarDB(); renderTudo();
+      toast(m.nome + " tem chamados no histórico, então foi inativado em vez de excluído.");
+      return;
+    }
+    confirmandoExclusao = "mot:" + m.id; renderCadastros();
+  }));
+  $$("[data-mot-excluir]").forEach(b => b.addEventListener("click", () => {
+    const m = DB.motoristas.find(x => x.id === b.dataset.motExcluir);
+    DB.motoristas = DB.motoristas.filter(x => x.id !== b.dataset.motExcluir);
+    DB.frota.forEach(f => { if (f.motoristaId === b.dataset.motExcluir) f.motoristaId = ""; });
+    confirmandoExclusao = null;
+    if (editandoMotoristaId === b.dataset.motExcluir) cancelarEdicaoMotorista();
+    salvarDB(); renderTudo();
+    toast("Motorista " + (m ? m.nome : "") + " excluído.");
+  }));
+  $$("[data-fro-editar]").forEach(b => b.addEventListener("click", () => editarFrota(b.dataset.froEditar)));
+  $$("[data-fro-ativo]").forEach(b => b.addEventListener("click", () => {
+    const f = DB.frota.find(x => x.id === b.dataset.froAtivo); if (!f) return;
+    f.ativo = f.ativo === false ? true : false;
+    salvarDB(); renderTudo();
+    toast(f.ativo ? f.nome + " reativado." : f.nome + " inativado.");
+  }));
+  $$("[data-fro-pedir-excluir]").forEach(b => b.addEventListener("click", () => {
+    confirmandoExclusao = "fro:" + b.dataset.froPedirExcluir; renderCadastros();
+  }));
+  $$("[data-fro-excluir]").forEach(b => b.addEventListener("click", () => {
+    const f = DB.frota.find(x => x.id === b.dataset.froExcluir);
+    DB.frota = DB.frota.filter(x => x.id !== b.dataset.froExcluir);
+    confirmandoExclusao = null;
+    if (editandoFrotaId === b.dataset.froExcluir) cancelarEdicaoFrota();
+    salvarDB(); renderTudo();
+    toast("Caminhão " + (f ? f.nome : "") + " excluído.");
+  }));
+  $$("[data-cancelar-exclusao]").forEach(b => b.addEventListener("click", () => {
+    confirmandoExclusao = null; renderCadastros();
+  }));
+}
+function editarMotorista(id) {
+  const m = DB.motoristas.find(x => x.id === id); if (!m) return;
+  editandoMotoristaId = id;
+  $("motNome").value = m.nome; $("motTelefone").value = m.telefone || "";
+  $("motCnh").value = m.cnh || "";
+  $("motComissao").value = (m.comissaoPct === null || m.comissaoPct === undefined) ? "" : m.comissaoPct;
+  $("motStatus").value = m.status || "Disponível";
+  $("formMotoristaTitulo").textContent = "Editar motorista";
+  $("btnSalvarMotorista").textContent = "Salvar alterações";
+  $("btnCancelarMotorista").classList.remove("hidden");
+  $("cfgMotoristasCard").scrollIntoView({ behavior: "smooth", block: "end" });
+}
+function cancelarEdicaoMotorista() {
+  editandoMotoristaId = null;
+  ["motNome", "motTelefone", "motCnh", "motComissao"].forEach(id => $(id).value = "");
+  $("motStatus").value = "Disponível";
+  $("formMotoristaTitulo").textContent = "Cadastrar motorista";
+  $("btnSalvarMotorista").textContent = "Cadastrar motorista";
+  $("btnCancelarMotorista").classList.add("hidden");
+  $("motErr").style.display = "none";
+}
+$("btnCancelarMotorista").addEventListener("click", cancelarEdicaoMotorista);
+$("btnSalvarMotorista").addEventListener("click", () => {
+  const nome = $("motNome").value.trim();
+  const comissaoTxt = $("motComissao").value.trim();
+  const comissao = comissaoTxt === "" ? null : parseFloat(comissaoTxt);
+  const err = $("motErr");
+  if (!nome) { err.textContent = "Informe o nome do motorista."; err.style.display = "block"; $("motNome").focus(); return; }
+  if (comissao !== null && !(comissao >= 0 && comissao <= 100)) {
+    err.textContent = "A comissão individual precisa estar entre 0 e 100% (ou deixe vazio para usar o padrão).";
+    err.style.display = "block"; return;
+  }
+  err.style.display = "none";
+  const dados = { nome, telefone: $("motTelefone").value.trim(), cnh: $("motCnh").value.trim().toUpperCase(),
+    comissaoPct: comissao, status: $("motStatus").value };
+  if (editandoMotoristaId) {
+    Object.assign(DB.motoristas.find(x => x.id === editandoMotoristaId), dados);
+    toast("Motorista " + nome + " atualizado.");
+  } else {
+    DB.motoristas.push({ id: novoId("m"), ativo: true, ...dados });
+    toast("Motorista " + nome + " cadastrado — já aparece nos chamados e nas comissões.");
+  }
+  salvarDB(); cancelarEdicaoMotorista(); renderTudo();
+});
+function editarFrota(id) {
+  const f = DB.frota.find(x => x.id === id); if (!f) return;
+  editandoFrotaId = id;
+  opcoesMotoristaSelect($("froMotorista"), true);
+  $("froNome").value = f.nome; $("froPlaca").value = f.placa;
+  $("froTipo").value = f.tipo; $("froAno").value = f.ano || "";
+  $("froStatus").value = f.status || "Disponível";
+  $("froMotorista").value = f.motoristaId || "";
+  $("formFrotaTitulo").textContent = "Editar caminhão";
+  $("btnSalvarFrota").textContent = "Salvar alterações";
+  $("btnCancelarFrota").classList.remove("hidden");
+  $("cfgFrotaCard").scrollIntoView({ behavior: "smooth", block: "end" });
+}
+function cancelarEdicaoFrota() {
+  editandoFrotaId = null;
+  ["froNome", "froPlaca", "froAno"].forEach(id => $(id).value = "");
+  $("froTipo").selectedIndex = 0; $("froStatus").value = "Disponível"; $("froMotorista").value = "";
+  $("formFrotaTitulo").textContent = "Cadastrar caminhão";
+  $("btnSalvarFrota").textContent = "Cadastrar caminhão";
+  $("btnCancelarFrota").classList.add("hidden");
+  $("froErr").style.display = "none";
+}
+$("btnCancelarFrota").addEventListener("click", cancelarEdicaoFrota);
+$("btnSalvarFrota").addEventListener("click", () => {
+  const nome = $("froNome").value.trim(), placa = $("froPlaca").value.trim().toUpperCase();
+  const anoTxt = $("froAno").value.trim(), ano = anoTxt === "" ? "" : parseInt(anoTxt, 10);
+  const err = $("froErr");
+  if (!nome || !placa) { err.textContent = "Informe a identificação e a placa do caminhão."; err.style.display = "block"; return; }
+  if (ano !== "" && !(ano >= 1950 && ano <= 2100)) { err.textContent = "Confira o ano do caminhão."; err.style.display = "block"; return; }
+  err.style.display = "none";
+  const dados = { nome, placa, tipo: $("froTipo").value, ano,
+    status: $("froStatus").value, motoristaId: $("froMotorista").value };
+  if (editandoFrotaId) {
+    Object.assign(DB.frota.find(x => x.id === editandoFrotaId), dados);
+    toast("Caminhão " + nome + " atualizado.");
+  } else {
+    DB.frota.push({ id: novoId("f"), ativo: true, ...dados });
+    toast("Caminhão " + nome + " (" + placa + ") cadastrado na frota.");
+  }
+  salvarDB(); cancelarEdicaoFrota(); renderTudo();
+});
+$$("[data-ir-cadastro]").forEach(b => b.addEventListener("click", () => {
+  trocarTab("config");
+  setTimeout(() => $(b.dataset.irCadastro).scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+}));
+
+function renderTudo() {
+  atualizarBadges();
+  renderDashboard(); renderChamados(); renderClientes();
+  renderFinanceiro(); renderFrota(); renderMotoristas(); renderCadastros();
+}
+
+/* ================= SITE: FAQ + CONTATO ================= */
+$$(".faq-item").forEach(item => {
+  item.querySelector(".faq-q").addEventListener("click", () => {
+    const aberto = item.classList.contains("open");
+    $$(".faq-item").forEach(i => i.classList.remove("open"));
+    if (!aberto) item.classList.add("open");
+  });
+});
+$("btnContato").addEventListener("click", () => {
+  const nome = $("ctNome").value.trim(), assunto = $("ctAssunto").value, msg = $("ctMsg").value.trim();
+  const texto = `Olá, ${CONFIG.empresa}!${nome ? " Meu nome é " + nome + "." : ""}\nAssunto: ${assunto}${msg ? "\n" + msg : ""}`;
+  window.open("https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(texto), "_blank");
+});
+
+/* ================= SITE: COTAÇÃO ONLINE (integrada ao painel) =================
+   Busca de endereço: autocomplete no Nominatim/OpenStreetMap (gratuito).
+   Localização: GPS do aparelho (exige página em HTTPS + permissão).
+   Rota: OSRM. Tudo com timeout e mensagens claras — a cotação nunca trava. */
+let map = null, routeLayer = null, markers = [], gpsMarker = null, ultimaChaveCotacao = null;
+/* coordenadas já confirmadas por campo (autocomplete ou GPS): o cálculo usa direto */
+const coordsCampo = { origem: null, destino: null, miniOrigem: null, miniDestino: null };
+const VIEWBOX_REGIAO = "-47.75,-22.45,-46.95,-23.05"; // Americana e região (viés, não trava fora)
+function initMap() {
+  if (typeof L === "undefined") return; // sem CDN do mapa, a cotação continua calculando
+  map = L.map("map", { scrollWheelZoom: false }).setView([CONFIG.base.lat, CONFIG.base.lng], 12);
+  window.__map = map;
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap", maxZoom: 18
+  }).addTo(map);
+  L.marker([CONFIG.base.lat, CONFIG.base.lng]).addTo(map).bindPopup(CONFIG.base.nome);
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    map.dragging.disable();
+    map.on("click", () => map.dragging.enable());
+  }
+}
+initMap();
+
+function fetchComTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms || 9000);
+  return fetch(url, { signal: ctrl.signal, headers: { "Accept": "application/json" } })
+    .finally(() => clearTimeout(t));
+}
+/* rótulo curto e legível a partir do addressdetails do Nominatim */
+function rotuloEndereco(r) {
+  const a = r.address || {};
+  const rua = [a.road || a.pedestrian || a.footway || a.neighbourhood || a.suburb || "",
+               a.house_number || ""].filter(Boolean).join(", ");
+  const nome = (r.name && r.name !== a.road) ? r.name : "";
+  const principal = [nome, rua].filter(Boolean).join(" — ") ||
+    String(r.display_name || "").split(",").slice(0, 2).join(",").trim();
+  const cidade = a.city || a.town || a.village || a.municipality || "";
+  const bairro = a.suburb || a.neighbourhood || a.city_district || "";
+  const secundario = [bairro !== rua ? bairro : "", cidade, a.state].filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i).join(" · ");
+  return { principal, secundario, completo: principal + (cidade ? ", " + cidade : "") };
+}
+const cacheBuscaEndereco = new Map();
+async function buscarEnderecos(texto) {
+  const chave = texto.trim().toLowerCase();
+  if (cacheBuscaEndereco.has(chave)) return cacheBuscaEndereco.get(chave);
+  const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br" +
+    "&addressdetails=1&accept-language=pt-BR&viewbox=" + VIEWBOX_REGIAO +
+    "&q=" + encodeURIComponent(texto);
+  const r = await fetchComTimeout(url, 9000);
+  if (!r.ok) throw new Error("rede");
+  const j = await r.json();
+  const lista = (Array.isArray(j) ? j : []).map(item => ({
+    lat: parseFloat(item.lat), lng: parseFloat(item.lon), ...rotuloEndereco(item)
+  })).filter(x => isFinite(x.lat) && isFinite(x.lng));
+  if (cacheBuscaEndereco.size > 60) cacheBuscaEndereco.clear();
+  cacheBuscaEndereco.set(chave, lista);
+  return lista;
+}
+
+/* ---------- autocomplete tocável nos campos de endereço ---------- */
+const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+function ligarAutocomplete(inputId) {
+  const input = $(inputId); if (!input) return;
+  const wrap = input.parentNode;
+  const lista = document.createElement("div");
+  lista.className = "ac-list hidden";
+  lista.setAttribute("role", "listbox");
+  wrap.appendChild(lista);
+  let timer = null, sequencia = 0, itens = [], indiceAtivo = -1;
+
+  function fechar() { lista.classList.add("hidden"); lista.innerHTML = ""; itens = []; indiceAtivo = -1; }
+  function mostrarEstado(html) { lista.innerHTML = html; lista.classList.remove("hidden"); }
+  function selecionar(item) {
+    input.value = item.completo;
+    coordsCampo[inputId] = { lat: item.lat, lng: item.lng, rotulo: item.completo };
+    fechar();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function renderItens() {
+    lista.innerHTML = "";
+    itens.forEach((item, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ac-item" + (i === indiceAtivo ? " ativo" : "");
+      b.setAttribute("role", "option");
+      b.innerHTML = '<span class="pin">' + PIN_SVG + '</span><span><span class="t">' + esc(item.principal) +
+        '</span>' + (item.secundario ? '<br><span class="s">' + esc(item.secundario) + "</span>" : "") + "</span>";
+      b.addEventListener("mousedown", ev => ev.preventDefault()); // não perde o foco antes do clique
+      b.addEventListener("click", () => selecionar(item));
+      lista.appendChild(b);
+    });
+    lista.classList.remove("hidden");
+  }
+  input.addEventListener("input", () => {
+    const texto = input.value.trim();
+    // editou depois de selecionar: a coordenada guardada não vale mais
+    if (coordsCampo[inputId] && coordsCampo[inputId].rotulo !== input.value) coordsCampo[inputId] = null;
+    clearTimeout(timer);
+    if (texto.length < 3) { fechar(); return; }
+    const minhaSeq = ++sequencia;
+    timer = setTimeout(async () => {
+      mostrarEstado('<div class="ac-state"><span class="spin"></span>Buscando endereços...</div>');
+      try {
+        const resultados = await buscarEnderecos(texto);
+        if (minhaSeq !== sequencia) return; // resposta velha, ignora
+        if (!resultados.length) {
+          mostrarEstado('<div class="ac-state">Não achei esse endereço. Tente com rua e cidade — ex.: “Av. Brasil, Americana”.</div>');
+          return;
+        }
+        itens = resultados; indiceAtivo = -1; renderItens();
+      } catch (e) {
+        if (minhaSeq !== sequencia) return;
+        mostrarEstado('<div class="ac-state">A busca de endereço falhou (rede). Continue digitando para tentar de novo, ou escreva o endereço completo com a cidade.</div>');
+      }
+    }, 400); // debounce: respeita o Nominatim, sem rajada a cada tecla
+  });
+  input.addEventListener("keydown", ev => {
+    if (lista.classList.contains("hidden") || !itens.length) {
+      if (ev.key === "Escape") fechar();
+      return;
+    }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      indiceAtivo = ev.key === "ArrowDown"
+        ? Math.min(indiceAtivo + 1, itens.length - 1)
+        : Math.max(indiceAtivo - 1, 0);
+      renderItens();
+    } else if (ev.key === "Enter" && indiceAtivo >= 0) {
+      ev.preventDefault(); selecionar(itens[indiceAtivo]);
+    } else if (ev.key === "Escape") fechar();
+  });
+  input.addEventListener("blur", () => setTimeout(fechar, 180));
+  document.addEventListener("pointerdown", ev => {
+    if (!wrap.contains(ev.target)) fechar();
+  });
+}
+["origem", "destino", "miniOrigem", "miniDestino"].forEach(ligarAutocomplete);
+
+/* ---------- localização do dispositivo (GPS) ---------- */
+function gpsAviso(tipo, msg) {
+  const el = $("gpsStatus");
+  el.className = "gps-status " + tipo;
+  el.textContent = msg;
+}
+$("btnGps").addEventListener("click", () => {
+  const btn = $("btnGps");
+  if (!window.isSecureContext) {
+    gpsAviso("erro", "A localização só funciona com a página publicada em HTTPS (endereço seguro). " +
+      "Nesta versão de arquivo/demonstração o navegador bloqueia o GPS — digite o endereço acima " +
+      "e escolha na lista que aparece. Quando o site estiver no ar, o botão funciona no aparelho do cliente.");
+    $("origem").focus();
+    return;
+  }
+  if (!navigator.geolocation) {
+    gpsAviso("erro", "Este aparelho/navegador não oferece localização. Digite o endereço onde o veículo está.");
+    $("origem").focus();
+    return;
+  }
+  btn.classList.add("buscando");
+  btn.textContent = "◎ Localizando...";
+  gpsAviso("info", "Pedindo sua localização... Se o aparelho perguntar, toque em “Permitir”.");
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const ponto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    let rotulo = "Minha localização (" + ponto.lat.toFixed(5) + ", " + ponto.lng.toFixed(5) + ")";
+    try { // endereço legível a partir da coordenada
+      const r = await fetchComTimeout("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18" +
+        "&addressdetails=1&accept-language=pt-BR&lat=" + ponto.lat + "&lon=" + ponto.lng, 9000);
+      const j = await r.json();
+      if (j && j.display_name) rotulo = rotuloEndereco(j).completo || j.display_name;
+    } catch (e) { /* fica a coordenada, o cálculo usa o ponto mesmo assim */ }
+    $("origem").value = rotulo;
+    coordsCampo.origem = { ...ponto, rotulo };
+    btn.classList.remove("buscando");
+    btn.textContent = "◎ Localização capturada ✓";
+    const precisao = pos.coords.accuracy ? " (precisão aprox. de " + Math.round(pos.coords.accuracy) + " m)" : "";
+    gpsAviso("ok", "Localização capturada" + precisao + ": " + rotulo + ". Agora informe o destino e calcule.");
+    if (map) {
+      if (gpsMarker) map.removeLayer(gpsMarker);
+      gpsMarker = L.marker([ponto.lat, ponto.lng]).addTo(map).bindPopup("Você está aqui").openPopup();
+      map.setView([ponto.lat, ponto.lng], 14);
+    }
+  }, erro => {
+    btn.classList.remove("buscando");
+    btn.textContent = "◎ Usar minha localização";
+    if (erro.code === 1) { // PERMISSION_DENIED
+      gpsAviso("erro", "A permissão de localização foi negada. Para usar: toque no cadeado/ícone ao lado do endereço " +
+        "no navegador → Permissões → Localização → Permitir, e tente de novo. Ou simplesmente digite o endereço acima.");
+    } else if (erro.code === 3) { // TIMEOUT
+      gpsAviso("erro", "Demorou demais para pegar o GPS (sinal fraco?). Tente de novo perto de uma janela/rua, ou digite o endereço acima.");
+    } else { // POSITION_UNAVAILABLE e outros
+      gpsAviso("erro", "Não consegui obter sua localização agora. Confira se o GPS do aparelho está ligado, ou digite o endereço acima.");
+    }
+    $("origem").focus();
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+
+function showErr(msg, campoId) {
+  const e = $("err"); e.textContent = msg; e.style.display = "block";
+  e.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (campoId && $(campoId)) setTimeout(() => $(campoId).focus({ preventScroll: true }), 350);
+}
+function hideErr() { $("err").style.display = "none"; }
+
+async function geocode(endereco) {
+  let lista = await buscarEnderecos(endereco);
+  if (!lista.length && !/s[ãa]o paulo|\bsp\b|brasil/i.test(endereco)) {
+    lista = await buscarEnderecos(endereco + ", São Paulo, Brasil"); // 2ª tentativa com contexto
+  }
+  if (!lista.length) { const e = new Error("endereco"); e.codigo = "endereco"; throw e; }
+  return lista[0];
+}
+async function resolverEndereco(campoId, texto) {
+  const guardado = coordsCampo[campoId];
+  if (guardado && guardado.rotulo === texto) return guardado; // veio do autocomplete/GPS: sem re-buscar
+  try {
+    return await geocode(texto);
+  } catch (e) {
+    if (e.codigo === "endereco") e.campo = campoId;
+    throw e;
+  }
+}
+function haversineKm(a, b) {
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+async function rota(pontos) {
+  const coords = pontos.map(p => p.lng + "," + p.lat).join(";");
+  const url = "https://router.project-osrm.org/route/v1/driving/" + coords +
+    "?overview=full&geometries=geojson";
+  const r = await fetchComTimeout(url, 12000);
+  const j = await r.json();
+  if (j.code !== "Ok" || !j.routes.length) throw new Error("rota");
+  const route = j.routes[0];
+  return {
+    pernasKm: route.legs.map(l => l.distance / 1000),
+    totalKm: route.distance / 1000,
+    minutos: Math.round(route.duration / 60),
+    linha: route.geometry.coordinates.map(c => [c[1], c[0]])
+  };
+}
+
+/* Integração site → painel: cada cotação calculada vira um chamado "Novo".
+   Recalcular a mesma cotação atualiza o chamado em vez de duplicar. */
+function registrarCotacaoNoPainel(dados) {
+  const chave = [dados.cliente, dados.placa, dados.origem, dados.destino].join("|").toLowerCase();
+  let chamado = ultimaChaveCotacao && ultimaChaveCotacao.chave === chave
+    ? DB.chamados.find(c => c.id === ultimaChaveCotacao.id) : null;
+  if (chamado && chamado.status === "Novo") {
+    Object.assign(chamado, dados, { criadoEm: new Date().toISOString() });
+  } else {
+    chamado = { id: DB.proximoId++, criadoEm: new Date().toISOString(), status: "Novo",
+      motoristaId: "", pagamento: "Pix", canal: "Site", pago: false, ...dados };
+    DB.chamados.push(chamado);
+  }
+  ultimaChaveCotacao = { chave, id: chamado.id };
+  salvarDB(); renderTudo();
+  return chamado;
+}
+
+$("btnCalc").addEventListener("click", async () => {
+  hideErr();
+  const modelo = $("modelo").value.trim(), placa = $("placa").value.trim().toUpperCase();
+  const origemTxt = $("origem").value.trim(), destinoTxt = $("destino").value.trim();
+  const nome = $("nome").value.trim(), telefone = $("telefone").value.trim(), obs = $("obs").value.trim();
+  if (!origemTxt) return showErr("Informe onde o veículo está — digite o endereço e escolha na lista, ou use sua localização.", "origem");
+  if (!destinoTxt) return showErr("Informe para onde o veículo vai — digite o endereço e escolha na lista.", "destino");
+
+  const btn = $("btnCalc");
+  btn.disabled = true; btn.textContent = "Calculando a rota...";
+  try {
+    const origem = await resolverEndereco("origem", origemTxt);
+    const destino = await resolverEndereco("destino", destinoTxt);
+    const pontos = [CONFIG.base, origem, destino, CONFIG.base];
+
+    let dados;
+    try { dados = await rota(pontos); }
+    catch (e) { // sem rota online: estima pela distância em linha reta + 30%
+      const pernas = [0, 1, 2].map(i => haversineKm(pontos[i], pontos[i + 1]) * 1.3);
+      dados = { pernasKm: pernas, totalKm: pernas.reduce((a, b) => a + b, 0),
+                minutos: Math.round(pernas.reduce((a, b) => a + b, 0) * 1.6),
+                linha: pontos.map(p => [p.lat, p.lng]) };
+    }
+
+    const tipo = tipoVeiculoAtual();
+    const extras = extrasSelecionados();
+    const totalExtras = extras.reduce((s, x) => s + x.preco, 0);
+    const valor = (CONFIG.taxaBase + dados.totalKm * CONFIG.valorKm) * tipo.mult + totalExtras;
+    const vMin = valor * (1 - CONFIG.margem), vMax = valor * (1 + CONFIG.margem);
+
+    if (map) {
+      if (routeLayer) map.removeLayer(routeLayer);
+      markers.forEach(m => map.removeLayer(m)); markers = [];
+      routeLayer = L.polyline(dados.linha, { color: "#e8a200", weight: 5, opacity: .95, className: "route-line" }).addTo(map);
+      animarRota(routeLayer);
+      markers.push(L.marker([origem.lat, origem.lng]).addTo(map).bindPopup("Veículo está aqui"));
+      markers.push(L.marker([destino.lat, destino.lng]).addTo(map).bindPopup("Destino"));
+      map.fitBounds(routeLayer.getBounds(), { padding: [34, 34] });
+    }
+
+    $("price").textContent = fmtBRL(vMin) + " a " + fmtBRL(vMax);
+    const nomes = ["Base → veículo", "Veículo → destino", "Destino → base"];
+    $("legs").innerHTML =
+      dados.pernasKm.map((km, i) => `<div class="leg"><span>${nomes[i]}</span><b>${fmtKm(km)}</b></div>`).join("") +
+      (extras.length ? `<div class="leg"><span>Serviços extras: ${esc(extras.map(x => x.nome).join(", "))}</span><b>+ ${fmtBRL(totalExtras)}</b></div>` : "") +
+      `<div class="leg total"><span>Rota completa · tempo aprox. ${dados.minutos} min</span><b>${fmtKm(dados.totalKm)}</b></div>`;
+    $("result").style.display = "block";
+
+    // entra no painel interno como chamado Novo (valor médio da faixa)
+    const obsCompleta = [obs, extras.length ? "Extras: " + extras.map(x => x.nome).join(", ") : ""]
+      .filter(Boolean).join(" · ");
+    const chamado = registrarCotacaoNoPainel({
+      cliente: nome || "Cliente do site", telefone,
+      veiculo: modelo || "Veículo não informado", placa,
+      origem: origemTxt, destino: destinoTxt,
+      km: Math.round(dados.totalKm * 10) / 10,
+      valor: Math.round((vMin + vMax) / 2), obs: obsCompleta
+    });
+    $("panelNoticeId").textContent = "#" + chamado.id;
+    $("panelNotice").style.display = "block";
+    $("result").scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("Cotação calculada e registrada no painel como chamado #" + chamado.id + ".");
+
+    const msg =
+`Olá, ${CONFIG.empresa}! Fiz a cotação pelo site e quero pedir o guincho.
+
+Nome: ${nome || "-"}
+Veículo: ${modelo || "-"}${placa ? " · Placa " + placa : ""} (${tipo.nome})
+Onde está: ${origemTxt}
+Destino: ${destinoTxt}
+Rota completa: ${fmtKm(dados.totalKm)}${extras.length ? "\nServiços extras: " + extras.map(x => x.nome + " (" + fmtBRL(x.preco) + ")").join(", ") : ""}
+Valor estimado no site: ${fmtBRL(vMin)} a ${fmtBRL(vMax)}${obs ? "\nObservações: " + obs : ""}
+
+Pode confirmar o valor e o tempo de chegada?`;
+    $("btnWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+  } catch (e) {
+    if (e.campo === "origem") {
+      showErr("Não encontrei o endereço de onde o veículo está: “" + origemTxt + "”. " +
+        "Confira rua/número e a cidade, ou comece a digitar e escolha uma opção da lista.", "origem");
+    } else if (e.campo === "destino") {
+      showErr("Não encontrei o endereço de destino: “" + destinoTxt + "”. " +
+        "Confira rua/número e a cidade, ou comece a digitar e escolha uma opção da lista.", "destino");
+    } else {
+      showErr("A busca de endereço não respondeu agora (rede). Confira sua internet e toque em calcular de novo — " +
+        "se preferir, chame direto no WhatsApp que a gente cota por lá.");
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = "Calcular cotação";
+  }
+});
+
+/* ================= INICIALIZAÇÃO ================= */
+aplicarConfigNoSite();
+preencherConfig();
+renderTipoSelect();
+renderExtrasCotacao();
+renderTudo();
+</script>
+
+<script>
+/* ===== Melhorias visuais v2 (reveal, contadores, header, mini-cotação, rota) ===== */
+(function () {
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* header encolhe ao rolar */
+  var header = document.querySelector("header.site-header");
+  function onScroll() { if (header) header.classList.toggle("scrolled", window.scrollY > 24); }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  /* reveal on scroll com stagger leve */
+  var targets = Array.prototype.filter.call(document.querySelectorAll(
+    "#view-site section .wrap > *, .quick-quote, .hero-stats, .svc, .step-card, .fleet-card, .faq-item"),
+    function (el) { // pai que já contém itens animados não anima junto (evita opacity dupla)
+      return !el.querySelector || !el.querySelector(".svc, .step-card, .fleet-card, .faq-item");
+    });
+  if (!reduced && "IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add("in"); io.unobserve(en.target);
+          setTimeout(function () { en.target.style.transitionDelay = ""; }, 750);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    targets.forEach(function (el, i) {
+      el.classList.add("rv");
+      el.style.transitionDelay = (Math.min(i % 3, 2) * 70) + "ms";
+      io.observe(el);
+    });
+    /* rede de segurança: nada que já está na tela pode ficar invisível */
+    setTimeout(function () {
+      document.querySelectorAll(".rv:not(.in)").forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add("in");
+      });
+    }, 2500);
+  }
+
+  /* contadores animados do hero */
+  var counters = document.querySelectorAll("[data-count]");
+  function animateCount(el) {
+    var end = parseFloat(el.dataset.count), t0 = null, dur = 1100;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min((ts - t0) / dur, 1);
+      el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    if (reduced) { el.textContent = end; return; }
+    requestAnimationFrame(step);
+  }
+  if ("IntersectionObserver" in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { animateCount(en.target); cio.unobserve(en.target); }
+      });
+    }, { threshold: 0.5 });
+    counters.forEach(function (el) { cio.observe(el); });
+  } else {
+    counters.forEach(animateCount);
+  }
+
+  /* mini-cotação do hero leva para a cotação completa já preenchida */
+  var btnMini = document.getElementById("btnMiniQuote");
+  if (btnMini) btnMini.addEventListener("click", function () {
+    var o = document.getElementById("miniOrigem").value.trim();
+    var d = document.getElementById("miniDestino").value.trim();
+    if (o) document.getElementById("origem").value = o;
+    if (d) document.getElementById("destino").value = d;
+    /* coordenadas escolhidas no autocomplete do hero valem na cotação completa */
+    if (typeof coordsCampo !== "undefined") {
+      if (o && coordsCampo.miniOrigem) coordsCampo.origem = coordsCampo.miniOrigem;
+      if (d && coordsCampo.miniDestino) coordsCampo.destino = coordsCampo.miniDestino;
+    }
+    document.getElementById("cotacao").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    if (window.matchMedia("(hover: hover)").matches) setTimeout(function () {
+      var foco = !o ? "origem" : (!d ? "destino" : "modelo");
+      document.getElementById(foco).focus({ preventScroll: true });
+    }, reduced ? 60 : 650);
+  });
+  ["miniOrigem", "miniDestino"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        var listaAberta = el.parentNode && el.parentNode.querySelector(".ac-list:not(.hidden)");
+        if (listaAberta && listaAberta.querySelector(".ac-item.ativo")) return; // Enter escolhe o endereço
+        ev.preventDefault(); btnMini.click();
+      }
+    });
+  });
+
+  /* FAQ suave (altura animada) */
+  document.querySelectorAll(".faq-item").forEach(function (item) {
+    var a = item.querySelector(".faq-a");
+    if (!a || a.querySelector(".faq-a-inner")) return;
+    var inner = document.createElement("div");
+    inner.className = "faq-a-inner";
+    inner.innerHTML = a.innerHTML;
+    a.innerHTML = ""; a.appendChild(inner);
+  });
+  function syncFaq() {
+    document.querySelectorAll(".faq-item").forEach(function (item) {
+      var a = item.querySelector(".faq-a");
+      if (a) a.style.maxHeight = item.classList.contains("open") ? a.scrollHeight + "px" : "0px";
+    });
+  }
+  document.querySelectorAll(".faq-q").forEach(function (q) {
+    q.addEventListener("click", function () { setTimeout(syncFaq, 0); });
+  });
+  window.addEventListener("resize", syncFaq);
+
+  /* logo volta para o topo do site */
+  document.querySelectorAll("[data-logo]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      var painel = document.getElementById("view-painel");
+      if (painel && !painel.classList.contains("hidden")) {
+        document.querySelectorAll("[data-back-site]")[0].click();
+      } else {
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      }
+    });
+  });
+
+  /* barra inferior: Ligar usa o WhatsApp configurado */
+  var call = document.getElementById("bottomCall");
+  function syncCall() {
+    if (call && typeof CONFIG !== "undefined") call.href = "tel:+" + CONFIG.whatsapp.replace(/\D/g, "");
+  }
+  syncCall();
+  var btnCfg = document.getElementById("btnSalvarConfig");
+  if (btnCfg) btnCfg.addEventListener("click", function () { setTimeout(syncCall, 0); });
+})();
+
+/* rota se desenhando no mapa */
+function animarRota(layer) {
+  try {
+    var path = layer.getElement && layer.getElement();
+    if (!path || !path.getTotalLength) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.getBoundingClientRect();
+    path.style.transition = "stroke-dashoffset 1.4s ease";
+    path.style.strokeDashoffset = "0";
+    setTimeout(function () {
+      path.style.transition = ""; path.style.strokeDasharray = ""; path.style.strokeDashoffset = "";
+    }, 1500);
+  } catch (e) { /* animação é opcional */ }
+}
+</script>
+</body>
+</html>
