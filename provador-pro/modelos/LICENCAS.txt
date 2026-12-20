@@ -1,0 +1,36 @@
+LICENCAS - roupas-provador
+
+Camiseta verde manga curta (camiseta.glb)
+  Modelo original: "Man in Shorts and Cap" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  Pagina: https://vinish.dev/free-3d-models/casual-people
+  Download original: https://vinish-models.pages.dev/casual-people/man-in-shorts-and-cap.glb
+  Licenca: Creative Commons Attribution 4.0 International (CC-BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Uso comercial permitido com credito ao autor. Modificacao feita: extracao da peca de roupa como mesh separada; indicar que houve modificacao ao creditar.
+
+Jaqueta jeans feminina (jaqueta.glb)
+  Modelo original: "Woman in Denim Jacket" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  Pagina: https://vinish.dev/free-3d-models/casual-people
+  Download original: https://vinish-models.pages.dev/casual-people/woman-in-denim-jacket.glb
+  Licenca: Creative Commons Attribution 4.0 International (CC-BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Uso comercial permitido com credito ao autor. Modificacao feita: extracao da peca de roupa como mesh separada; indicar que houve modificacao ao creditar.
+
+Moletom cinza com capuz (moletom.glb)
+  Modelo original: "Man in Hoodie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  Pagina: https://vinish.dev/free-3d-models/casual-people
+  Download original: https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb
+  Licenca: Creative Commons Attribution 4.0 International (CC-BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Uso comercial permitido com credito ao autor. Modificacao feita: extracao da peca de roupa como mesh separada; indicar que houve modificacao ao creditar.
+
+Camisa xadrez vermelha manga longa (camisa.glb)
+  Modelo original: "Man in Flannel Shirt" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  Pagina: https://vinish.dev/free-3d-models/casual-people
+  Download original: https://vinish-models.pages.dev/casual-people/man-in-flannel-shirt.glb
+  Licenca: Creative Commons Attribution 4.0 International (CC-BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Uso comercial permitido com credito ao autor. Modificacao feita: extracao da peca de roupa como mesh separada; indicar que houve modificacao ao creditar.
+
+Vestido floral azul sem manga (vestido.glb)
+  Modelo original: "Woman in Summer Dress" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+  Pagina: https://vinish.dev/free-3d-models/casual-people
+  Download original: https://vinish-models.pages.dev/casual-people/woman-in-summer-dress.glb
+  Licenca: Creative Commons Attribution 4.0 International (CC-BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+  Uso comercial permitido com credito ao autor. Modificacao feita: extracao da peca de roupa como mesh separada; indicar que houve modificacao ao creditar.

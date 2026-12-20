@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provador virtual 3D Pro</title>
+<style>
+  :root{--bg:#0d0f14;--ink:#f4f5f7;--accent:#ff4d6d;--muted:#a3abb9;--panel:rgba(13,15,20,.72)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;transform:scaleX(-1)}
+  #cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;pointer-events:none}
+  button,.btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:13px 26px;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  button.sec,.btn.sec{background:#2a2f3a}
+  #intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#2c1a33,#0d0f14 70%);z-index:10;padding:24px;text-align:center}
+  #intro h1{font-size:clamp(32px,6vw,54px);line-height:1.05;margin:0 0 12px}
+  #intro p{color:var(--muted);max-width:560px;margin:0 auto 24px}
+  #status{color:var(--muted);margin-top:16px;min-height:1.5em}
+  #hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);padding:8px 18px;border-radius:999px;font-weight:600;font-size:15px;text-align:center;max-width:calc(100vw - 120px);z-index:3}
+  #list{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+  .it{position:relative;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.45);background:#1d2029;cursor:pointer;padding:0}
+  .it.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,77,109,.35)}
+  .it img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+  .it .lbl{position:absolute;right:76px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--panel);padding:4px 12px;border-radius:999px;font-size:14px;display:none}
+  .it.sel .lbl,.it.hov .lbl{display:block}
+  .it .ring{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));pointer-events:none}
+  .it.txt{display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:#2a2f3a}
+  .hand{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--accent);background:rgba(255,77,109,.3);z-index:4;display:none;pointer-events:none}
+  #count{position:fixed;inset:0;display:none;place-items:center;font-size:30vh;font-weight:800;background:rgba(0,0,0,.25);z-index:5;pointer-events:none}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .35s}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;z-index:8;padding:20px}
+  .modal.on{display:grid}
+  .box{background:#161a22;border-radius:18px;padding:20px;max-width:min(92vw,900px);text-align:center}
+  .box img{max-width:100%;max-height:68vh;border-radius:12px;display:block;margin:0 auto 14px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  #credit{position:fixed;left:10px;bottom:8px;font-size:13px;color:#fff;background:var(--panel);padding:3px 10px;border-radius:8px;z-index:3}
+  #credit a{color:#fff}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="intro">
+  <div>
+    <h1>Provador virtual 3D</h1>
+    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Mexa os braços e gire o corpo: a roupa 3D acompanha. Passe a mão sobre uma peça para vestir. Levante as duas mãos para tirar foto.</p>
+    <button id="start">Ligar câmera</button>
+    <div id="status">Carregando peças 3D…</div>
+  </div>
+</div>
+<video id="video" playsinline muted></video>
+<canvas id="cv"></canvas>
+<div id="hint">Fique de frente, com o tronco aparecendo</div>
+<div id="list"></div>
+<div class="hand" id="h0"></div><div class="hand" id="h1"></div>
+<div id="count"></div>
+<div id="flash"></div>
+<div id="credit">Modelos 3D: <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a> · CC BY 4.0 · modificados</div>
+
+<div class="modal" id="mShot"><div class="box">
+  <img id="shot" alt="Sua foto no provador">
+  <div class="row">
+    <a id="dl" class="btn" download="provador.png">Baixar foto</a>
+    <button class="sec" id="close">Fechar</button>
+  </div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const video = $('video'), cv = $('cv');
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let W = innerWidth, H = innerHeight;
+
+// ================= Catálogo =================
+// Para adicionar uma peça da loja: coloque o .glb e a miniatura .jpg em modelos/ e acrescente uma linha aqui.
+const ITEMS = [
+  {id:'camiseta', nome:'Camiseta verde'},
+  {id:'jaqueta',  nome:'Jaqueta jeans'},
+  {id:'moletom',  nome:'Moletom com capuz'},
+  {id:'camisa',   nome:'Camisa xadrez'},
+  {id:'vestido',  nome:'Vestido floral'},
+];
+// nomes de ossos aceitos (rig próprio, Mixamo ou VRM)
+const BONES = {
+  hips:['Hips','mixamorig:Hips','mixamorigHips','J_Bip_C_Hips'],
+  upL:['UpperArm_L','mixamorig:LeftArm','mixamorigLeftArm','LeftArm','J_Bip_L_UpperArm'],
+  loL:['LowerArm_L','mixamorig:LeftForeArm','mixamorigLeftForeArm','LeftForeArm','J_Bip_L_LowerArm'],
+  hdL:['Hand_L','mixamorig:LeftHand','mixamorigLeftHand','LeftHand','J_Bip_L_Hand'],
+  upR:['UpperArm_R','mixamorig:RightArm','mixamorigRightArm','RightArm','J_Bip_R_UpperArm'],
+  loR:['LowerArm_R','mixamorig:RightForeArm','mixamorigRightForeArm','RightForeArm','J_Bip_R_LowerArm'],
+  hdR:['Hand_R','mixamorig:RightHand','mixamorigRightHand','RightHand','J_Bip_R_Hand'],
+  legL:['UpperLeg_L','mixamorig:LeftUpLeg','mixamorigLeftUpLeg','LeftUpLeg','J_Bip_L_UpperLeg'],
+  kneeL:['LowerLeg_L','mixamorig:LeftLeg','mixamorigLeftLeg','LeftLeg','J_Bip_L_LowerLeg'],
+  ftL:['Foot_L','mixamorig:LeftFoot','mixamorigLeftFoot','LeftFoot','J_Bip_L_Foot'],
+  legR:['UpperLeg_R','mixamorig:RightUpLeg','mixamorigRightUpLeg','RightUpLeg','J_Bip_R_UpperLeg'],
+  kneeR:['LowerLeg_R','mixamorig:RightLeg','mixamorigRightLeg','RightLeg','J_Bip_R_LowerLeg'],
+  ftR:['Foot_R','mixamorig:RightFoot','mixamorigRightFoot','RightFoot','J_Bip_R_Foot'],
+};
+
+// ================= Cena =================
+const renderer = new THREE.WebGLRenderer({canvas:cv, alpha:true, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-W/2, W/2, H/2, -H/2, -8000, 8000);
+cam.position.z = 4000;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-.4,.8,1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, .8); fill.position.set(.8,.1,.7); scene.add(fill);
+function resize(){
+  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
+  cam.left=-W/2; cam.right=W/2; cam.top=H/2; cam.bottom=-H/2; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// Oclusores invisíveis: cabeça e pescoço da pessoa ficam na frente do capuz/gola de trás
+const occMat = new THREE.MeshBasicMaterial({colorWrite:false});
+const headOcc = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), occMat); headOcc.renderOrder = -1;
+const neckOcc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), occMat); neckOcc.renderOrder = -1;
+scene.add(headOcc, neckOcc);
+
+// ================= Carregar peças =================
+const loader = new GLTFLoader();
+function findBone(root, names){ let f = null; root.traverse(o => { if (!f && o.isBone && names.includes(o.name)) f = o; }); return f; }
+async function loadItem(it){
+  const g = await loader.loadAsync(`modelos/${it.id}.glb`);
+  const root = new THREE.Group(); const model = g.scene; root.add(model);
+  model.traverse(o => {
+    if (o.isMesh){
+      o.frustumCulled = false;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { m.side = THREE.DoubleSide; if ('roughness' in m) m.roughness = Math.max(m.roughness ?? 1, .75); m.metalness = 0; });
+    }
+  });
+  const b = {}; for (const k in BONES) b[k] = findBone(model, BONES[k]);
+  root.updateMatrixWorld(true);
+  const wp = o => o ? o.getWorldPosition(new THREE.Vector3()) : null;
+  const rest = {};
+  for (const k in b) if (b[k]) rest[k] = b[k].quaternion.clone();
+  const L = wp(b.upL), R = wp(b.upR), hip = wp(b.hips);
+  const mid = L.clone().add(R).multiplyScalar(.5);
+  it.root = root; it.bones = b; it.rest = rest;
+  it.restMid = mid; it.restW = L.distanceTo(R); it.restTorso = Math.max(.1, mid.y - hip.y);
+  root.visible = false; scene.add(root);
+}
+const ready = Promise.all(ITEMS.map(loadItem)).then(() => { $('status').textContent = ''; })
+  .catch(e => { console.error(e); $('status').textContent = 'Erro ao carregar as peças 3D: ' + e.message; });
+
+// ================= Rastreamento =================
+let lm = null, wl = null, lastSeen = 0;
+const pose = new Pose({locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}`});
+pose.setOptions({modelComplexity: MOBILE ? 0 : 1, smoothLandmarks:true, enableSegmentation:false, minDetectionConfidence:.5, minTrackingConfidence:.5});
+pose.onResults(r => { if (r.poseLandmarks && r.poseWorldLandmarks){ lm = r.poseLandmarks; wl = r.poseWorldLandmarks; lastSeen = performance.now(); } });
+
+let fit = {ox:0,oy:0,dw:1,dh:1};
+function computeFit(){
+  const vw = video.videoWidth||1280, vh = video.videoHeight||720, s = Math.max(W/vw, H/vh);
+  fit = {dw:vw*s, dh:vh*s, ox:(W-vw*s)/2, oy:(H-vh*s)/2};
+}
+const sx = i => W - (fit.ox + lm[i].x*fit.dw), sy = i => fit.oy + lm[i].y*fit.dh;
+const vis = i => (lm[i].visibility ?? 1) > .5;
+
+// pontos 3D suavizados em unidades da tela (px), z para a câmera
+const SM = {}; let ppm = 0;
+function target(i, a){
+  const v = new THREE.Vector3(sx(i) - W/2, H/2 - sy(i), -(wl[i].z - (wl[11].z + wl[12].z)/2) * ppm);
+  if (!SM[i]) SM[i] = v.clone(); else SM[i].lerp(v, a);
+  return SM[i].clone();
+}
+
+// ================= Pose da roupa =================
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function aim(bone, child, dir){
+  if (!bone || !child) return;
+  bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
+  const pa = bone.getWorldPosition(_a), pb = child.getWorldPosition(_b);
+  const cur = pb.sub(pa); if (cur.lengthSq() < 1e-9) return; cur.normalize();
+  const delta = _q.setFromUnitVectors(cur, dir);
+  const bw = bone.getWorldQuaternion(new THREE.Quaternion());
+  const pw = bone.parent.getWorldQuaternion(_q2);
+  bone.quaternion.copy(pw.invert().multiply(delta.multiply(bw)));
+  bone.updateWorldMatrix(false, true);
+}
+
+function poseGarment(it){
+  const a = .55;
+  // pixels por metro, usando o tronco (estável quando a pessoa gira)
+  const sh2 = Math.hypot(sx(11)-sx(12), sy(11)-sy(12)), wsh = Math.hypot(wl[11].x-wl[12].x, wl[11].y-wl[12].y);
+  const tr2 = Math.hypot((sx(11)+sx(12)-sx(23)-sx(24))/2, (sy(11)+sy(12)-sy(23)-sy(24))/2);
+  const wtr = Math.hypot((wl[11].x+wl[12].x-wl[23].x-wl[24].x)/2, (wl[11].y+wl[12].y-wl[23].y-wl[24].y)/2);
+  const est = wtr > .1 ? tr2/wtr : sh2/Math.max(wsh,.1);
+  ppm = ppm ? ppm + (est - ppm)*.3 : est;
+
+  // espelho: ombro direito da pessoa (12) aparece à direita da tela = lado esquerdo do modelo
+  const sL = target(12,a), sR = target(11,a), hL = target(24,a), hR = target(23,a);
+  const mid = sL.clone().add(sR).multiplyScalar(.5), hmid = hL.clone().add(hR).multiplyScalar(.5);
+  const x = sL.clone().sub(sR).normalize();
+  const up = mid.clone().sub(hmid); up.sub(x.clone().multiplyScalar(up.dot(x))).normalize();
+  const z = new THREE.Vector3().crossVectors(x, up).normalize();
+  const basis = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(x, up, z));
+
+  const s = sL.distanceTo(sR) / it.restW * 1.04;
+  const torso = mid.distanceTo(hmid), k = THREE.MathUtils.clamp((torso / s) / it.restTorso, .85, 1.25);
+  const root = it.root;
+  root.quaternion.copy(basis);
+  root.scale.set(s, s*k, s);
+  const off = it.restMid.clone().multiply(root.scale).applyQuaternion(basis);
+  root.position.copy(mid).sub(off);
+  root.updateMatrixWorld(true);
+
+  const b = it.bones;
+  for (const kb in it.rest) b[kb].quaternion.copy(it.rest[kb]);
+  root.updateMatrixWorld(true);
+  const dir = (p, q) => q.clone().sub(p).normalize();
+  // braços: modelo L <- pessoa 12/14/16 ; modelo R <- pessoa 11/13/15
+  if (vis(14)){ const e = target(14,a); aim(b.upL, b.loL, dir(sL, e)); if (vis(16)) aim(b.loL, b.hdL, dir(e, target(16,a))); }
+  if (vis(13)){ const e = target(13,a); aim(b.upR, b.loR, dir(sR, e)); if (vis(15)) aim(b.loR, b.hdR, dir(e, target(15,a))); }
+  // pernas (vestido): só se joelhos aparecem
+  if (vis(26) && b.legL){ aim(b.legL, b.kneeL, dir(hL, target(26,a))); }
+  if (vis(25) && b.legR){ aim(b.legR, b.kneeR, dir(hR, target(25,a))); }
+
+  // oclusores
+  const shW = sL.distanceTo(sR);
+  const head = target(7,a).add(target(8,a)).multiplyScalar(.5);
+  headOcc.position.copy(head); headOcc.scale.setScalar(shW*.3);
+  const nk = head.clone().add(mid).multiplyScalar(.5);
+  neckOcc.position.copy(nk); neckOcc.position.z = mid.z;
+  neckOcc.scale.set(shW*.16, head.distanceTo(mid)*.9, shW*.16);
+  neckOcc.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), head.clone().sub(mid).normalize());
+}
+
+// ================= Interface =================
+let current = 0;
+const list = $('list');
+list.innerHTML = ITEMS.map((it,i) =>
+  `<button class="it" data-i="${i}" aria-label="${it.nome}"><img src="modelos/${it.id}.jpg" alt=""><span class="lbl">${it.nome}</span><span class="ring"></span></button>`).join('')
+  + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`;
+function select(i){
+  current = i;
+  list.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', el.dataset.i !== undefined && +el.dataset.i === i));
+}
+function activate(el){ if (el.dataset.act === 'shot') startCount(); else select(+el.dataset.i); }
+list.addEventListener('click', e => { const el = e.target.closest('.it'); if (el) activate(el); });
+addEventListener('keydown', e => {
+  if (e.key==='ArrowDown'||e.key==='ArrowRight') select((current+1)%ITEMS.length);
+  if (e.key==='ArrowUp'||e.key==='ArrowLeft') select((current-1+ITEMS.length)%ITEMS.length);
+  if (e.key===' ') startCount();
+});
+select(0);
+
+const dwell = new Map(), DWELL = 900;
+function handHover(dt){
+  const hands = [];
+  if (lm && performance.now()-lastSeen < 500) for (const i of [19,20]) if (vis(i)) hands.push({x:sx(i), y:sy(i)});
+  [$('h0'),$('h1')].forEach((h,i) => { const p = hands[i]; h.style.display = p ? 'block' : 'none'; if (p){ h.style.left=p.x+'px'; h.style.top=p.y+'px'; } });
+  list.querySelectorAll('.it').forEach(el => {
+    const r = el.getBoundingClientRect();
+    const over = hands.some(p => p.x > r.left-12 && p.x < r.right+12 && p.y > r.top-12 && p.y < r.bottom+12);
+    let t = over ? (dwell.get(el)||0) + dt*1000 : 0;
+    if (t >= DWELL){ activate(el); t = -1e9; }
+    dwell.set(el, t);
+    el.classList.toggle('hov', t > 0);
+    el.querySelector('.ring').style.setProperty('--p', t > 0 ? t/DWELL : 0);
+  });
+}
+
+// ================= Foto =================
+let count = 0, raise = 0;
+function startCount(){ if (count <= 0 && !$('mShot').classList.contains('on')) count = 3; }
+function takePhoto(){
+  const pr = renderer.getPixelRatio(), c = document.createElement('canvas');
+  c.width = Math.round(W*pr); c.height = Math.round(H*pr);
+  const x = c.getContext('2d');
+  x.save(); x.translate(c.width,0); x.scale(-1,1);
+  x.drawImage(video, fit.ox*pr, fit.oy*pr, fit.dw*pr, fit.dh*pr); x.restore();
+  x.drawImage(cv, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/png');
+  $('shot').src = url; $('dl').href = url; $('mShot').classList.add('on');
+  const f = $('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 60);
+}
+$('close').addEventListener('click', () => $('mShot').classList.remove('on'));
+
+// ================= Loops =================
+async function poseLoop(){
+  for (;;){
+    if (video.readyState >= 2){ try { await pose.send({image:video}); } catch(e){ console.error(e); } }
+    await new Promise(r => setTimeout(r,0));
+  }
+}
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  computeFit();
+  const fresh = lm && wl && now - lastSeen < 500 && vis(11) && vis(12);
+  ITEMS.forEach((it,i) => { if (it.root) it.root.visible = fresh && i === current; });
+  headOcc.visible = neckOcc.visible = !!fresh;
+  if (fresh && ITEMS[current].root) poseGarment(ITEMS[current]);
+  $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Duas mãos para cima tiram foto'
+                                : 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
+  renderer.render(scene, cam);
+  handHover(dt);
+  if (fresh && vis(15) && vis(16) && lm[15].y < lm[0].y && lm[16].y < lm[0].y){ raise += dt; if (raise > 1){ raise = 0; startCount(); } } else raise = 0;
+  const ce = $('count');
+  if (count > 0){
+    count -= dt; ce.style.display = 'grid'; ce.textContent = Math.ceil(Math.max(count,.01));
+    if (count <= 0){ ce.style.display = 'none'; takePhoto(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+$('start').addEventListener('click', async () => {
+  const st = $('status'); st.textContent = 'Abrindo câmera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}, audio:false});
+    video.srcObject = stream; await video.play();
+    st.textContent = 'Carregando rastreamento 3D… (a primeira vez demora alguns segundos)';
+    await Promise.all([pose.initialize(), ready]);
+    $('intro').style.display = 'none';
+    poseLoop(); requestAnimationFrame(frame);
+  } catch(e){
+    console.error(e);
+    st.textContent = 'Não consegui abrir a câmera: ' + (e.message||e) + '. Abra pelo link HTTPS e permita a câmera.';
+  }
+});
+</script>
+</body>
+</html>
