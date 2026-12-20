@@ -58,7 +58,21 @@
   .sheet .bar h3{margin:0;font-size:18px;flex:1;line-height:1.2}
   .icon{width:44px;height:44px;border-radius:50%;background:#fff;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--ink)}
   .icon svg{width:20px;height:20px}
-  #mv{flex:1;width:100%;background:radial-gradient(circle at 50% 55%,#fff,#f1e6da 75%);--progress-bar-color:var(--accent)}
+  .stage{position:relative;flex:1;min-height:0;overflow:hidden}
+  #camBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+  #mv{position:absolute;inset:0;width:100%;height:100%;background:radial-gradient(circle at 50% 55%,#fff,#f1e6da 75%);--progress-bar-color:var(--accent)}
+  .sheet.cam #camBg{display:block}
+  .sheet.cam #mv{background:transparent}
+  .sheet.cam .tip{display:none}
+  .acts2{display:flex;gap:8px;flex-wrap:wrap}
+  .acts2 .btn{padding:10px 16px}
+  .hidden{display:none!important}
+  .help{background:#fff3e8;border:1px solid #f1c9a8;border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink)}
+  .help strong{display:block}
+  .btn{white-space:nowrap}
+  .info p{flex:1 1 auto}
+  .info .pr{flex:none}
+  .sheet{overflow:hidden;max-width:100vw}
   .info{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
   .info .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .info p{margin:0;color:var(--muted)}
@@ -120,14 +134,22 @@
     <button class="icon" id="next" aria-label="Próximo prato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>
     <button class="icon" id="closeSheet" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="stage">
+  <video id="camBg" playsinline muted></video>
   <model-viewer id="mv" alt="" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2500" rotation-per-second="18deg"
     shadow-intensity="1.2" shadow-softness=".8" exposure="1.05" environment-image="neutral"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" interaction-prompt="auto">
     <span class="tip">Arraste para girar · pinça para aproximar</span>
     <button slot="ar-button" class="btn arbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver na minha mesa</button>
   </model-viewer>
+  </div>
   <div class="info">
     <div class="row"><p id="sDesc"></p><span class="pr" id="sPreco"></span></div>
+    <div class="acts2">
+      <button class="btn hidden" id="arAlt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver na minha mesa</button>
+      <button class="btn sec" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg><span>Modo câmera</span></button>
+    </div>
+    <div class="help hidden" id="help"></div>
   </div>
 </div>
 
@@ -166,12 +188,14 @@ const mv = $('mv'); let cur = -1;
 function openDish(id, push = true){
   const i = PRATOS.findIndex(p => p.id === id); if (i < 0) return;
   cur = i; const p = PRATOS[i];
-  mv.src = p.modelo; mv.alt = p.nome; mv.poster = p.foto;
+  mv.src = p.modelo; mv.iosSrc = p.modelo.replace(/\.glb$/, '.usdz'); mv.setAttribute('ios-src', mv.iosSrc);
+  mv.alt = p.nome; mv.poster = p.foto; $('help').classList.add('hidden');
   $('sNome').textContent = p.nome; $('sDesc').textContent = p.desc; $('sPreco').textContent = p.preco;
   $('sheet').classList.add('on'); document.body.style.overflow = 'hidden';
   if (push) history.pushState({prato:id}, '', '?prato=' + encodeURIComponent(id));
 }
 function closeDish(push = true){
+  stopCam();
   $('sheet').classList.remove('on'); document.body.style.overflow = '';
   if (push) history.pushState({}, '', location.pathname);
 }
@@ -180,12 +204,64 @@ $('next').addEventListener('click', () => openDish(PRATOS[(cur+1) % PRATOS.lengt
 $('prev').addEventListener('click', () => openDish(PRATOS[(cur-1+PRATOS.length) % PRATOS.length].id));
 addEventListener('popstate', () => { const id = new URLSearchParams(location.search).get('prato'); id ? openDish(id, false) : closeDish(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeScan(); if ($('sheet').classList.contains('on')) closeDish(); } });
-// sem AR (ex.: computador): avisa que funciona no celular
-mv.addEventListener('load', () => {
-  let n = mv.querySelector('.noar');
-  if (!mv.canActivateAR){ if (!n){ n = document.createElement('div'); n.className = 'noar'; n.textContent = 'Abra no celular para ver na sua mesa'; mv.appendChild(n); } }
-  else if (n) n.remove();
+// ---- realidade aumentada: caminhos alternativos ----
+const UA = navigator.userAgent;
+const isAndroid = /Android/i.test(UA);
+const isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|MicroMessenger|TikTok|musical_ly/i.test(UA);
+const mobile = isAndroid || isIOS;
+const abs = u => new URL(u, location.href).href;
+function help(html){ const h = $('help'); h.innerHTML = html; h.classList.remove('hidden'); }
+function refreshAR(){
+  // quando o próprio visualizador consegue abrir a RA, usa o botão dele; senão mostra o alternativo
+  $('arAlt').classList.toggle('hidden', !mobile || (mv.canActivateAR && !inApp));
+  if (!mobile) help('<strong>Realidade aumentada é no celular.</strong>Abra este link no celular (Chrome no Android ou Safari no iPhone) para ver o prato na sua mesa.');
+}
+mv.addEventListener('load', refreshAR);
+if (inApp) mv.removeAttribute('ar'); // navegador interno de apps não abre RA: usa o botão alternativo com instruções
+$('arAlt').addEventListener('click', () => {
+  const p = PRATOS[cur]; if (!p) return;
+  if (inApp){
+    const url = location.href;
+    if (isAndroid){ location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'; }
+    help('<strong>Abra no navegador do celular.</strong>Este app abriu o link no navegador interno dele, que não tem realidade aumentada. Toque nos 3 pontinhos (ou no ícone de compartilhar) e escolha <b>Abrir no ' + (isIOS ? 'Safari' : 'Chrome') + '</b>.');
+    return;
+  }
+  if (isAndroid){
+    const glb = abs(p.modelo);
+    location.href = 'intent://arvr.google.com/scene-viewer/1.0?file=' + encodeURIComponent(glb) + '&mode=ar_preferred&resizable=false&title=' + encodeURIComponent(p.nome)
+      + '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=' + encodeURIComponent(location.href) + ';end;';
+    setTimeout(() => help('<strong>Não abriu?</strong>Seu Android precisa do app <b>Google</b> e do <b>Google Play Services para RA</b> (ARCore), instalados pela Play Store. Enquanto isso, use o <b>Modo câmera</b>.'), 2500);
+  } else if (isIOS){
+    const a = document.createElement('a'); a.rel = 'ar'; a.href = abs(p.modelo.replace(/\.glb$/, '.usdz')) + '#allowsContentScaling=0';
+    a.appendChild(document.createElement('img')); document.body.appendChild(a); a.click(); a.remove();
+  }
 });
+mv.addEventListener('ar-status', e => {
+  if (e.detail.status === 'failed')
+    help('<strong>Não foi possível abrir a realidade aumentada neste celular.</strong>Use o <b>Modo câmera</b>: ele mostra o prato sobre a imagem da câmera em qualquer aparelho.');
+});
+
+// ---- modo câmera: o prato aparece sobre a imagem da câmera traseira (funciona em qualquer celular) ----
+let camStream = null;
+async function startCam(){
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}}, audio:false});
+    const v = $('camBg'); v.srcObject = camStream; await v.play();
+    $('sheet').classList.add('cam'); mv.autoRotate = false;
+    mv.cameraOrbit = '0deg 55deg auto';
+    $('camBtn').querySelector('span').textContent = 'Fechar câmera';
+    help('<strong>Modo câmera</strong>Aponte para a mesa. Arraste para girar o prato e use a pinça para ajustar o tamanho.');
+  } catch(e){
+    help('<strong>A câmera não abriu.</strong>Permita o acesso à câmera para este site nas configurações do navegador e tente de novo.');
+  }
+}
+function stopCam(){
+  if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  $('camBg').srcObject = null; $('sheet').classList.remove('cam'); mv.autoRotate = true;
+  $('camBtn').querySelector('span').textContent = 'Modo câmera';
+}
+$('camBtn').addEventListener('click', () => camStream ? (stopCam(), $('help').classList.add('hidden')) : startCam());
 const first = new URLSearchParams(location.search).get('prato');
 if (first) openDish(first, false);
 
