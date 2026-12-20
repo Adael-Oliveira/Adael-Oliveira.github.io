@@ -17,7 +17,8 @@
   #intro p{color:var(--muted);max-width:560px;margin:0 auto 24px}
   #status{color:var(--muted);margin-top:16px;min-height:1.5em}
   #hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);padding:8px 18px;border-radius:999px;font-weight:600;font-size:15px;text-align:center;max-width:calc(100vw - 120px);z-index:3}
-  #list{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+  #list{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3;max-height:calc(100vh - 90px);overflow-y:auto;overflow-x:visible;padding:10px 4px 10px 240px;margin-right:-4px;pointer-events:none}
+  #list .it{pointer-events:auto;flex:none}
   .it{position:relative;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.45);background:#1d2029;cursor:pointer;padding:0}
   .it.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,77,109,.35)}
   .it img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
@@ -35,6 +36,18 @@
   .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   #credit{position:fixed;left:10px;bottom:8px;font-size:13px;color:#fff;background:var(--panel);padding:3px 10px;border-radius:8px;z-index:3}
   #credit a{color:#fff}
+  .form{max-width:min(94vw,460px);text-align:left;max-height:92vh;overflow-y:auto}
+  .form h2{margin:0 0 4px;font-size:22px}
+  .form label{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
+  .form input[type=text],.form select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid #3a4150;background:#0f1218;color:var(--ink)}
+  .form input[type=file]{font-size:15px;color:var(--muted);max-width:100%}
+  .form input[type=range]{width:100%}
+  .form small{color:var(--muted);display:block;line-height:1.4}
+  #prev{display:block;width:100%;max-height:260px;object-fit:contain;background:repeating-conic-gradient(#20242c 0 25%,#171a20 0 50%) 0 0/20px 20px;border-radius:10px;margin-top:8px}
+  .saved{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #262b35}
+  .saved img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+  .saved span{flex:1}
+  .saved button{padding:6px 14px;font-size:14px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">
@@ -59,6 +72,25 @@
 <div id="flash"></div>
 <div id="credit">Modelos 3D: <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a> · CC BY 4.0 · modificados</div>
 
+<div class="modal" id="mAdd"><div class="box form">
+  <h2>Cadastrar peça da loja</h2>
+  <small>Fotografe a peça esticada numa superfície lisa, de cor bem diferente da roupa, de cima e ocupando quase toda a foto. A foto é aplicada no molde 3D do tipo escolhido.</small>
+  <label for="aNome">Nome</label><input type="text" id="aNome" placeholder="Ex.: Camiseta básica preta">
+  <label for="aBase">Tipo de peça</label><select id="aBase"></select>
+  <label for="aFront">Foto da frente</label><input type="file" id="aFront" accept="image/*">
+  <label for="aBack">Foto das costas (opcional)</label><input type="file" id="aBack" accept="image/*">
+  <label for="aFrac">Largura do tronco (sem as mangas): <b id="aFracV"></b></label>
+  <input type="range" id="aFrac" min="35" max="100" step="1">
+  <small>Ajuste até a caixa rosa cobrir só o corpo da peça, sem as mangas.</small>
+  <canvas id="prev" width="10" height="10"></canvas>
+  <div class="row" style="margin-top:14px;justify-content:flex-start">
+    <button id="aSave">Salvar peça</button>
+    <button class="sec" data-close>Fechar</button>
+  </div>
+  <div id="aMsg" style="color:var(--muted);margin-top:8px;min-height:1.5em"></div>
+  <div id="aList"></div>
+</div></div>
+
 <div class="modal" id="mShot"><div class="box">
   <img id="shot" alt="Sua foto no provador">
   <div class="row">
@@ -71,6 +103,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv');
@@ -78,13 +112,20 @@ const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let W = innerWidth, H = innerHeight;
 
 // ================= Catálogo =================
-// Para adicionar uma peça da loja: coloque o .glb e a miniatura .jpg em modelos/ e acrescente uma linha aqui.
+// Moldes 3D (formato da peça). Peças da loja usam um molde + fotos reais da roupa.
+const BASES = {
+  camiseta:{nome:'Camiseta (manga curta)', torso:62},
+  camisa:{nome:'Camisa / blusa manga longa', torso:56},
+  jaqueta:{nome:'Jaqueta', torso:56},
+  moletom:{nome:'Moletom com capuz', torso:56},
+  vestido:{nome:'Vestido sem manga', torso:80},
+};
 const ITEMS = [
-  {id:'camiseta', nome:'Camiseta verde'},
-  {id:'jaqueta',  nome:'Jaqueta jeans'},
-  {id:'moletom',  nome:'Moletom com capuz'},
-  {id:'camisa',   nome:'Camisa xadrez'},
-  {id:'vestido',  nome:'Vestido floral'},
+  {id:'camiseta', base:'camiseta', nome:'Camiseta verde', thumb:'modelos/camiseta.jpg'},
+  {id:'jaqueta',  base:'jaqueta',  nome:'Jaqueta jeans', thumb:'modelos/jaqueta.jpg'},
+  {id:'moletom',  base:'moletom',  nome:'Moletom com capuz', thumb:'modelos/moletom.jpg'},
+  {id:'camisa',   base:'camisa',   nome:'Camisa xadrez', thumb:'modelos/camisa.jpg'},
+  {id:'vestido',  base:'vestido',  nome:'Vestido floral', thumb:'modelos/vestido.jpg'},
 ];
 // nomes de ossos aceitos (rig próprio, Mixamo ou VRM)
 const BONES = {
@@ -109,9 +150,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-W/2, W/2, H/2, -H/2, -8000, 8000);
 cam.position.z = 4000;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 2.2));
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-.4,.8,1); scene.add(key);
-const fill = new THREE.DirectionalLight(0xffffff, .8); fill.position.set(.8,.1,.7); scene.add(fill);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, .9));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-.4,.8,1); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, .45); fill.position.set(.8,.1,.7); scene.add(fill);
 function resize(){
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
   cam.left=-W/2; cam.right=W/2; cam.top=H/2; cam.bottom=-H/2; cam.updateProjectionMatrix();
@@ -124,32 +167,178 @@ const headOcc = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), occMat); hea
 const neckOcc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), occMat); neckOcc.renderOrder = -1;
 scene.add(headOcc, neckOcc);
 
+// ================= Tecido =================
+// micro-trama do tecido (normal map gerado no código)
+const weave = (() => {
+  const N = 128, c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d'), d = x.createImageData(N, N), P = 8;
+  const h = (i, j) => {
+    i = (i + N) % N; j = (j + N) % N;
+    const a = (i % P) / P, b = (j % P) / P, over = ((Math.floor(i/P) + Math.floor(j/P)) & 1);
+    const tx = Math.sin(b*Math.PI), ty = Math.sin(a*Math.PI);
+    return over ? Math.max(tx, ty*.55) : Math.max(ty, tx*.55);
+  };
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){
+    const dx = h(i+1,j) - h(i-1,j), dy = h(i,j+1) - h(i,j-1);
+    let nx = -dx*1.5, ny = dy*1.5, nz = 1; const l = Math.hypot(nx,ny,nz); nx/=l; ny/=l; nz/=l;
+    const k = (j*N+i)*4; d.data[k]=(nx*.5+.5)*255; d.data[k+1]=(ny*.5+.5)*255; d.data[k+2]=(nz*.5+.5)*255; d.data[k+3]=255;
+  }
+  x.putImageData(d,0,0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(22,22); t.anisotropy = 4;
+  return t;
+})();
+
+function fabricMat(old, photo){
+  const m = new THREE.MeshPhysicalMaterial({
+    map: photo ? null : (old.map || null), color: photo ? 0xffffff : (old.color || 0xffffff),
+    roughness: .92, metalness: 0, sheen: 1, sheenRoughness: .65, sheenColor: new THREE.Color(.28,.28,.28),
+    normalMap: weave, normalScale: new THREE.Vector2(.5,.5), side: THREE.DoubleSide, envMapIntensity: .55 });
+  if (old.normalMap && !photo){ m.normalMap = old.normalMap; m.normalScale.set(1,1); }
+  if (photo) photoShader(m, photo);
+  return m;
+}
+
+// Projeta as fotos reais da peça (frente/costas) sobre o molde 3D em repouso
+function photoShader(m, P){
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uFront:{value:P.front}, uBack:{value:P.back || P.front}, uHasBack:{value:P.back ? 1 : 0},
+      uAvg:{value:P.avg}, uBox:{value:P.box}, uPatch:{value:P.patch} });
+    sh.vertexShader = 'attribute float aSleeve;\nuniform vec4 uBox;\nvarying vec2 vProj; varying float vFz; varying float vSleeve; varying vec2 vUv0;\n'
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vProj = (position.xy - uBox.xy) / uBox.zw; vFz = normal.z; vSleeve = aSleeve; vUv0 = uv;');
+    sh.fragmentShader = 'uniform sampler2D uFront; uniform sampler2D uBack; uniform float uHasBack; uniform vec3 uAvg; uniform vec4 uPatch;\nvarying vec2 vProj; varying float vFz; varying float vSleeve; varying vec2 vUv0;\n'
+      + sh.fragmentShader.replace('#include <map_fragment>', `
+  vec4 tileC = texture2D(uFront, uPatch.xy + abs(fract(vUv0 * 0.75) * 2.0 - 1.0) * uPatch.zw);
+  tileC.rgb = mix(uAvg, tileC.rgb, tileC.a);
+  float inside = step(0.0, vProj.x) * step(vProj.x, 1.0) * step(0.0, vProj.y) * step(vProj.y, 1.02);
+  vec2 pf = clamp(vProj, 0.0, 1.0);
+  vec4 cf = texture2D(uFront, pf); cf.rgb = mix(uAvg, cf.rgb, cf.a);
+  vec4 cb = texture2D(uBack, vec2(1.0 - pf.x, pf.y)); cb.rgb = mix(uAvg, cb.rgb, cb.a);
+  vec3 backC = uHasBack > 0.5 ? cb.rgb : tileC.rgb;
+  vec3 body = mix(backC, cf.rgb, smoothstep(-0.3, 0.3, vFz));
+  vec3 col = mix(tileC.rgb, body, inside * (1.0 - step(0.5, vSleeve)));
+  diffuseColor.rgb *= col;`);
+  };
+  m.customProgramCacheKey = () => 'photo-v1';
+}
+
 // ================= Carregar peças =================
 const loader = new GLTFLoader();
+const baseCache = {};
+const getBase = id => baseCache[id] ||= loader.loadAsync(`modelos/${id}.glb`);
 function findBone(root, names){ let f = null; root.traverse(o => { if (!f && o.isBone && names.includes(o.name)) f = o; }); return f; }
-async function loadItem(it){
-  const g = await loader.loadAsync(`modelos/${it.id}.glb`);
-  const root = new THREE.Group(); const model = g.scene; root.add(model);
-  model.traverse(o => {
-    if (o.isMesh){
-      o.frustumCulled = false;
-      const ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(m => { m.side = THREE.DoubleSide; if ('roughness' in m) m.roughness = Math.max(m.roughness ?? 1, .75); m.metalness = 0; });
-    }
-  });
+const ARM = ['upL','loL','hdL','upR','loR','hdR'];
+function sleeveAttr(mesh, b){
+  const g = mesh.geometry; if (g.attributes.aSleeve) return;
+  const idx = ARM.map(k => mesh.skeleton.bones.indexOf(b[k])).filter(i => i >= 0);
+  const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count, a = new Float32Array(n);
+  const gi = ['getX','getY','getZ','getW'];
+  for (let i=0;i<n;i++){ let w = 0; for (let c=0;c<4;c++) if (idx.includes(si[gi[c]](i))) w += sw[gi[c]](i); a[i] = w > .5 ? 1 : 0; }
+  g.setAttribute('aSleeve', new THREE.BufferAttribute(a,1));
+}
+function torsoBox(mesh){
+  const p = mesh.geometry.attributes.position, sl = mesh.geometry.attributes.aSleeve;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for (let i=0;i<p.count;i++){ if (sl && sl.getX(i) > .5) continue; const x=p.getX(i), y=p.getY(i);
+    if (x<x0)x0=x; if (x>x1)x1=x; if (y<y0)y0=y; if (y>y1)y1=y; }
+  return new THREE.Vector4(x0, y0, x1-x0, y1-y0);
+}
+async function buildItem(it){
+  const g = await getBase(it.base);
+  const model = SkeletonUtils.clone(g.scene);
+  const root = new THREE.Group(); root.add(model);
   const b = {}; for (const k in BONES) b[k] = findBone(model, BONES[k]);
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    if (o.isSkinnedMesh) sleeveAttr(o, b);
+    const P = it.photo ? {...it.photo, box: torsoBox(o)} : null;
+    o.material = fabricMat(Array.isArray(o.material) ? o.material[0] : o.material, P);
+  });
   root.updateMatrixWorld(true);
-  const wp = o => o ? o.getWorldPosition(new THREE.Vector3()) : null;
-  const rest = {};
-  for (const k in b) if (b[k]) rest[k] = b[k].quaternion.clone();
-  const L = wp(b.upL), R = wp(b.upR), hip = wp(b.hips);
-  const mid = L.clone().add(R).multiplyScalar(.5);
-  it.root = root; it.bones = b; it.rest = rest;
-  it.restMid = mid; it.restW = L.distanceTo(R); it.restTorso = Math.max(.1, mid.y - hip.y);
+  const wp = o => o.getWorldPosition(new THREE.Vector3());
+  const rest = {}; for (const k in b) if (b[k]) rest[k] = b[k].quaternion.clone();
+  const L = wp(b.upL), R = wp(b.upR), hip = wp(b.hips), mid = L.clone().add(R).multiplyScalar(.5);
+  Object.assign(it, {root, bones:b, rest, restMid:mid, restW:L.distanceTo(R), restTorso:Math.max(.1, mid.y - hip.y)});
   root.visible = false; scene.add(root);
 }
-const ready = Promise.all(ITEMS.map(loadItem)).then(() => { $('status').textContent = ''; })
-  .catch(e => { console.error(e); $('status').textContent = 'Erro ao carregar as peças 3D: ' + e.message; });
+
+// ================= Fotos da peça =================
+const fileImg = blob => new Promise((ok, err) => { const im = new Image(); im.onload = () => ok(im); im.onerror = err; im.src = URL.createObjectURL(blob); });
+// remove o fundo liso por preenchimento a partir das bordas e recorta a peça
+function cutout(img){
+  const M = 900, s = Math.min(1, M/Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width*s)), h = Math.max(1, Math.round(img.height*s));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0,0,w,h), p = d.data;
+  let r=0,g=0,bl=0,n=0; const border = [];
+  for (let i=0;i<w;i++){ border.push(i, (h-1)*w+i); } for (let j=0;j<h;j++){ border.push(j*w, j*w+w-1); }
+  for (const k of border){ r+=p[k*4]; g+=p[k*4+1]; bl+=p[k*4+2]; n++; } r/=n; g/=n; bl/=n;
+  let v=0; for (const k of border){ v += (p[k*4]-r)**2 + (p[k*4+1]-g)**2 + (p[k*4+2]-bl)**2; } const sd = Math.sqrt(v/n);
+  const tol = Math.min(90, 34 + sd*1.6), tol2 = tol*tol;
+  const seen = new Uint8Array(w*h), st = [];
+  for (const k of border) if (!seen[k]) { seen[k] = 1; st.push(k); }
+  while (st.length){
+    const k = st.pop(), dr = p[k*4]-r, dg = p[k*4+1]-g, db = p[k*4+2]-bl;
+    if (dr*dr + dg*dg + db*db > tol2) { seen[k] = 2; continue; }
+    p[k*4+3] = 0;
+    const i = k % w, j = (k / w) | 0;
+    if (i>0 && !seen[k-1]) { seen[k-1]=1; st.push(k-1); }
+    if (i<w-1 && !seen[k+1]) { seen[k+1]=1; st.push(k+1); }
+    if (j>0 && !seen[k-w]) { seen[k-w]=1; st.push(k-w); }
+    if (j<h-1 && !seen[k+w]) { seen[k+w]=1; st.push(k+w); }
+  }
+  let x0=w,y0=h,x1=-1,y1=-1, ar=0,ag=0,ab=0,an=0;
+  for (let j=0;j<h;j++) for (let i=0;i<w;i++){ const k=(j*w+i)*4; if (p[k+3] > 0){
+    if (i<x0)x0=i; if (i>x1)x1=i; if (j<y0)y0=j; if (j>y1)y1=j; ar+=p[k]; ag+=p[k+1]; ab+=p[k+2]; an++; } }
+  x.putImageData(d,0,0);
+  if (an < w*h*.05){ x0=0; y0=0; x1=w-1; y1=h-1; x.drawImage(img,0,0,w,h); an=0; } // fundo não reconhecido: usa a foto inteira
+  const cw = x1-x0+1, ch = y1-y0+1, out = document.createElement('canvas'); out.width = cw; out.height = ch;
+  out.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+  const avg = an ? [ar/an, ag/an, ab/an] : [128,128,128];
+  return {canvas: out, avg};
+}
+function torsoCanvas(cut, frac){
+  const c = cut.canvas, tw = Math.max(1, Math.round(c.width*frac)), x0 = Math.round((c.width - tw)/2);
+  const o = document.createElement('canvas'); o.width = tw; o.height = c.height;
+  o.getContext('2d').drawImage(c, x0, 0, tw, c.height, 0, 0, tw, c.height);
+  return o;
+}
+function tex(canvas){ const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+async function photoFromRecord(rec){
+  const fc = cutout(await fileImg(rec.front)), frac = rec.frac/100;
+  const front = torsoCanvas(fc, frac);
+  let back = null; if (rec.back) back = torsoCanvas(cutout(await fileImg(rec.back)), frac);
+  const th = document.createElement('canvas'); th.width = th.height = 128;
+  const tx = th.getContext('2d'); tx.fillStyle = `rgb(${fc.avg.map(v=>v|0)})`; tx.fillRect(0,0,128,128);
+  const sc = Math.min(128/fc.canvas.width, 128/fc.canvas.height);
+  tx.drawImage(fc.canvas, (128-fc.canvas.width*sc)/2, (128-fc.canvas.height*sc)/2, fc.canvas.width*sc, fc.canvas.height*sc);
+  return { thumb: th.toDataURL('image/jpeg', .85), photo: {
+    front: tex(front), back: back ? tex(back) : null,
+    avg: new THREE.Color().setRGB(fc.avg[0]/255, fc.avg[1]/255, fc.avg[2]/255, THREE.SRGBColorSpace),
+    patch: new THREE.Vector4(.3, .05, .4, .2) } };
+}
+
+// ================= Peças salvas (neste navegador) =================
+let dbP = null;
+const db = () => dbP ||= new Promise((ok, err) => { const r = indexedDB.open('provador-pro', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('pecas', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); });
+const dbReq = (mode, fn) => db().then(d => new Promise((ok, err) => { const q = fn(d.transaction('pecas', mode).objectStore('pecas')); q.onsuccess = () => ok(q.result); q.onerror = () => err(q.error); }));
+const dbAll = () => dbReq('readonly', s => s.getAll()).catch(() => []);
+const dbPut = v => dbReq('readwrite', s => s.put(v));
+const dbDel = id => dbReq('readwrite', s => s.delete(id));
+
+async function addRecord(rec){
+  const {thumb, photo} = await photoFromRecord(rec);
+  const it = {id: rec.id, base: rec.base, nome: rec.nome, thumb, photo, custom: true};
+  await buildItem(it); ITEMS.push(it); return it;
+}
+const ready = (async () => {
+  await Promise.all(ITEMS.map(buildItem));
+  for (const rec of await dbAll()) { try { await addRecord(rec); } catch(e){ console.error(e); } }
+  renderList(); select(0);
+  $('status').textContent = '';
+})().catch(e => { console.error(e); $('status').textContent = 'Erro ao carregar as peças 3D: ' + e.message; });
 
 // ================= Rastreamento =================
 let lm = null, wl = null, lastSeen = 0;
@@ -238,32 +427,87 @@ function poseGarment(it){
 // ================= Interface =================
 let current = 0;
 const list = $('list');
-list.innerHTML = ITEMS.map((it,i) =>
-  `<button class="it" data-i="${i}" aria-label="${it.nome}"><img src="modelos/${it.id}.jpg" alt=""><span class="lbl">${it.nome}</span><span class="ring"></span></button>`).join('')
-  + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderList(){
+  list.innerHTML = ITEMS.map((it,i) =>
+    `<button class="it" data-i="${i}" aria-label="${esc(it.nome)}"><img src="${it.thumb}" alt=""><span class="lbl">${esc(it.nome)}</span><span class="ring"></span></button>`).join('')
+    + `<button class="it txt" data-act="add" aria-label="Cadastrar peça">+ PEÇA<span class="lbl">Cadastrar peça da loja</span><span class="ring"></span></button>`
+    + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`;
+  select(Math.min(current, ITEMS.length-1));
+}
 function select(i){
   current = i;
   list.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', el.dataset.i !== undefined && +el.dataset.i === i));
 }
-function activate(el){ if (el.dataset.act === 'shot') startCount(); else select(+el.dataset.i); }
+function activate(el){ if (el.dataset.act === 'shot') startCount(); else if (el.dataset.act === 'add') openAdd(); else select(+el.dataset.i); }
 list.addEventListener('click', e => { const el = e.target.closest('.it'); if (el) activate(el); });
 addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,select,textarea') || document.querySelector('.modal.on')) return;
   if (e.key==='ArrowDown'||e.key==='ArrowRight') select((current+1)%ITEMS.length);
   if (e.key==='ArrowUp'||e.key==='ArrowLeft') select((current-1+ITEMS.length)%ITEMS.length);
   if (e.key===' ') startCount();
 });
-select(0);
+
+// ---- cadastro de peça ----
+$('aBase').innerHTML = Object.entries(BASES).map(([k,v]) => `<option value="${k}">${v.nome}</option>`).join('');
+let prevCut = null;
+function drawPrev(){
+  const pc = $('prev'), f = $('aFrac').value; $('aFracV').textContent = f + '%';
+  if (!prevCut){ pc.width = 10; pc.height = 10; return; }
+  const c = prevCut.canvas; pc.width = c.width; pc.height = c.height;
+  const x = pc.getContext('2d'); x.drawImage(c, 0, 0);
+  const tw = c.width*f/100, x0 = (c.width - tw)/2;
+  x.strokeStyle = '#ff4d6d'; x.lineWidth = Math.max(3, c.width/150); x.strokeRect(x0, 1, tw, c.height-2);
+}
+function setFracDefault(){ $('aFrac').value = BASES[$('aBase').value].torso; drawPrev(); }
+$('aBase').addEventListener('change', setFracDefault);
+$('aFrac').addEventListener('input', drawPrev);
+$('aFront').addEventListener('change', async () => {
+  const f = $('aFront').files[0]; prevCut = null;
+  if (f){ $('aMsg').textContent = 'Recortando a peça…'; try { prevCut = cutout(await fileImg(f)); $('aMsg').textContent = ''; } catch(e){ $('aMsg').textContent = 'Não consegui ler essa foto.'; } }
+  drawPrev();
+});
+function renderSaved(){
+  const cs = ITEMS.filter(it => it.custom);
+  $('aList').innerHTML = cs.length ? '<label>Peças cadastradas neste aparelho</label>' + cs.map(it =>
+    `<div class="saved"><img src="${it.thumb}" alt=""><span>${esc(it.nome)}</span><button class="sec" data-del="${esc(it.id)}">Excluir</button></div>`).join('') : '';
+}
+function openAdd(){ $('aNome').value = ''; $('aFront').value = ''; $('aBack').value = ''; prevCut = null; $('aMsg').textContent = ''; setFracDefault(); renderSaved(); $('mAdd').classList.add('on'); }
+$('aList').addEventListener('click', async e => {
+  const id = e.target.dataset && e.target.dataset.del; if (!id) return;
+  const i = ITEMS.findIndex(it => it.id === id); if (i < 0) return;
+  scene.remove(ITEMS[i].root); ITEMS.splice(i, 1);
+  try { await dbDel(id); } catch(e){}
+  if (current >= ITEMS.length) current = 0;
+  renderList(); renderSaved();
+});
+$('aSave').addEventListener('click', async () => {
+  const front = $('aFront').files[0];
+  if (!front){ $('aMsg').textContent = 'Escolha a foto da frente.'; return; }
+  const rec = { id: 'p' + Date.now(), nome: $('aNome').value.trim() || BASES[$('aBase').value].nome, base: $('aBase').value,
+    frac: +$('aFrac').value, front, back: $('aBack').files[0] || null };
+  $('aSave').disabled = true; $('aMsg').textContent = 'Montando a peça 3D…';
+  try {
+    const it = await addRecord(rec);
+    try { await dbPut(rec); $('aMsg').textContent = 'Peça salva neste aparelho.'; } catch(e){ $('aMsg').textContent = 'Peça montada, mas não foi possível salvar neste navegador.'; }
+    renderList(); select(ITEMS.indexOf(it)); renderSaved();
+    $('mAdd').classList.remove('on');
+  } catch(e){ console.error(e); $('aMsg').textContent = 'Erro ao montar a peça: ' + e.message; }
+  $('aSave').disabled = false;
+});
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('on')));
 
 const dwell = new Map(), DWELL = 1300;
 function handHover(dt){
   const hands = [];
+  if (document.querySelector('.modal.on')) { dwell.clear(); return; }
   // só conta a mão levantada de propósito (punho acima do cotovelo), não o braço solto ao lado do corpo
   if (lm && performance.now()-lastSeen < 500)
     for (const [f,w,e] of [[19,15,13],[20,16,14]])
       if ((lm[f].visibility??1) > .7 && vis(e) && lm[w].y < lm[e].y - .02) hands.push({x:sx(f), y:sy(f)});
   [$('h0'),$('h1')].forEach((h,i) => { const p = hands[i]; h.style.display = p ? 'block' : 'none'; if (p){ h.style.left=p.x+'px'; h.style.top=p.y+'px'; } });
   list.querySelectorAll('.it').forEach(el => {
-    if (el.dataset.act === 'shot') return; // foto só por toque/clique ou pelo gesto
+    if (el.dataset.act) return; // foto e cadastro só por toque/clique
     const r = el.getBoundingClientRect();
     const over = hands.some(p => p.x > r.left-12 && p.x < r.right+12 && p.y > r.top-12 && p.y < r.bottom+12);
     let t = over ? (dwell.get(el)||0) + dt*1000 : 0;
@@ -277,7 +521,7 @@ function handHover(dt){
 // ================= Foto =================
 let count = 0, raise = 0, cooldown = 0;
 const RAISE_HOLD = 2; // segundos com as duas mãos bem acima da cabeça
-function startCount(){ if (count <= 0 && cooldown <= 0 && !$('mShot').classList.contains('on')) count = 3; }
+function startCount(){ if (count <= 0 && cooldown <= 0 && !document.querySelector('.modal.on')) count = 3; }
 function handsUp(){
   if (![0,11,12,15,16].every(i => (lm[i].visibility??1) > .75)) return false;
   const top = lm[0].y - .6*((lm[11].y + lm[12].y)/2 - lm[0].y); // bem acima dos olhos
@@ -308,15 +552,15 @@ function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
   computeFit();
   const fresh = lm && wl && now - lastSeen < 500 && vis(11) && vis(12);
-  ITEMS.forEach((it,i) => { if (it.root) it.root.visible = fresh && i === current; });
+  ITEMS.forEach((it,i) => { if (it.root) it.root.visible = !!fresh && i === current; });
   headOcc.visible = neckOcc.visible = !!fresh;
-  if (fresh && ITEMS[current].root) poseGarment(ITEMS[current]);
+  if (fresh && ITEMS[current] && ITEMS[current].root) poseGarment(ITEMS[current]);
   $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Mãos bem acima da cabeça por 2 s tiram foto'
                                 : 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
   renderer.render(scene, cam);
   handHover(dt);
   if (cooldown > 0) cooldown -= dt;
-  if (fresh && count <= 0 && cooldown <= 0 && !$('mShot').classList.contains('on') && handsUp()){
+  if (fresh && count <= 0 && cooldown <= 0 && !document.querySelector('.modal.on') && handsUp()){
     raise += dt;
     $('hint').textContent = `Segure as mãos para cima… ${Math.min(100, Math.round(raise/RAISE_HOLD*100))}%`;
     if (raise >= RAISE_HOLD){ raise = 0; startCount(); }
