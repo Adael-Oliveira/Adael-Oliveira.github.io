@@ -126,7 +126,13 @@ const ITEMS = [
   {id:'moletom',  base:'moletom',  nome:'Moletom com capuz', thumb:'modelos/moletom.jpg'},
   {id:'camisa',   base:'camisa',   nome:'Camisa xadrez', thumb:'modelos/camisa.jpg'},
   {id:'vestido',  base:'vestido',  nome:'Vestido floral', thumb:'modelos/vestido.jpg'},
+  {id:'conjunto-minnie', nome:'Conjunto blusa + short', thumb:'modelos/blusa-minnie.jpg', group:['blusa-minnie','short-vermelho']},
+  {id:'blusa-minnie', base:'blusa-minnie', nome:'Blusa estampada', thumb:'modelos/blusa-minnie.jpg'},
+  {id:'short-vermelho', base:'short-vermelho', nome:'Short de corações', thumb:'modelos/short-vermelho.jpg'},
 ];
+const byId = id => ITEMS.find(it => it.id === id);
+// peças que aparecem juntas quando um item está selecionado
+const activeParts = it => it.group ? it.group.map(byId).filter(Boolean) : [it];
 // nomes de ossos aceitos (rig próprio, Mixamo ou VRM)
 const BONES = {
   hips:['Hips','mixamorig:Hips','mixamorigHips','J_Bip_C_Hips'],
@@ -243,6 +249,7 @@ function torsoBox(mesh){
   return new THREE.Vector4(x0, y0, x1-x0, y1-y0);
 }
 async function buildItem(it){
+  if (it.group) return;
   const g = await getBase(it.base);
   const model = SkeletonUtils.clone(g.scene);
   const root = new THREE.Group(); root.add(model);
@@ -259,6 +266,21 @@ async function buildItem(it){
   const rest = {}; for (const k in b) if (b[k]) rest[k] = b[k].quaternion.clone();
   const L = wp(b.upL), R = wp(b.upR), hip = wp(b.hips), mid = L.clone().add(R).multiplyScalar(.5);
   Object.assign(it, {root, bones:b, rest, restMid:mid, restW:L.distanceTo(R), restTorso:Math.max(.1, mid.y - hip.y)});
+  // direção real da manga em repouso (algumas peças têm a manga em ângulo diferente do osso)
+  it.sleeveDir = {};
+  model.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, ps = o.geometry.attributes.position, gi = ['getX','getY','getZ','getW'];
+    for (const k of ['upL','upR']){
+      const bone = b[k], bi = o.skeleton.bones.indexOf(bone); if (bi < 0) continue;
+      const c = new THREE.Vector3(), v = new THREE.Vector3(); let n = 0;
+      for (let i=0;i<ps.count;i++){ for (let q=0;q<4;q++) if (si[gi[q]](i) === bi && sw[gi[q]](i) > .6){ c.add(v.fromBufferAttribute(ps,i).applyMatrix4(o.matrixWorld)); n++; break; } }
+      if (n < 10) continue;
+      c.divideScalar(n).sub(wp(bone));
+      if (c.lengthSq() < 1e-8) continue;
+      it.sleeveDir[k] = c.normalize().applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+    }
+  });
   root.visible = false; scene.add(root);
 }
 
@@ -355,8 +377,10 @@ const sx = i => W - (fit.ox + lm[i].x*fit.dw), sy = i => fit.oy + lm[i].y*fit.dh
 const vis = i => (lm[i].visibility ?? 1) > .5;
 
 // pontos 3D suavizados em unidades da tela (px), z para a câmera
-const SM = {}; let ppm = 0;
+const SM = {}, SMf = {}; let ppm = 0, FID = 0;
 function target(i, a){
+  if (SM[i] && SMf[i] === FID) return SM[i].clone(); // já calculado neste quadro
+  SMf[i] = FID;
   const v = new THREE.Vector3(sx(i) - W/2, H/2 - sy(i), -(wl[i].z - (wl[11].z + wl[12].z)/2) * ppm);
   if (!SM[i]) SM[i] = v.clone(); else SM[i].lerp(v, a);
   return SM[i].clone();
@@ -365,13 +389,14 @@ function target(i, a){
 // ================= Pose da roupa =================
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-function aim(bone, child, dir){
+function aim(bone, child, dir, localDir){
   if (!bone || !child) return;
   bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false);
-  const pa = bone.getWorldPosition(_a), pb = child.getWorldPosition(_b);
-  const cur = pb.sub(pa); if (cur.lengthSq() < 1e-9) return; cur.normalize();
-  const delta = _q.setFromUnitVectors(cur, dir);
   const bw = bone.getWorldQuaternion(new THREE.Quaternion());
+  let cur;
+  if (localDir) cur = localDir.clone().applyQuaternion(bw);
+  else { const pa = bone.getWorldPosition(_a), pb = child.getWorldPosition(_b); cur = pb.sub(pa); if (cur.lengthSq() < 1e-9) return; cur.normalize(); }
+  const delta = _q.setFromUnitVectors(cur, dir);
   const pw = bone.parent.getWorldQuaternion(_q2);
   bone.quaternion.copy(pw.invert().multiply(delta.multiply(bw)));
   bone.updateWorldMatrix(false, true);
@@ -384,7 +409,7 @@ function poseGarment(it){
   const tr2 = Math.hypot((sx(11)+sx(12)-sx(23)-sx(24))/2, (sy(11)+sy(12)-sy(23)-sy(24))/2);
   const wtr = Math.hypot((wl[11].x+wl[12].x-wl[23].x-wl[24].x)/2, (wl[11].y+wl[12].y-wl[23].y-wl[24].y)/2);
   const est = wtr > .1 ? tr2/wtr : sh2/Math.max(wsh,.1);
-  ppm = ppm ? ppm + (est - ppm)*.3 : est;
+  if (SMf.ppm !== FID){ SMf.ppm = FID; ppm = ppm ? ppm + (est - ppm)*.3 : est; }
 
   // espelho: ombro direito da pessoa (12) aparece à direita da tela = lado esquerdo do modelo
   const sL = target(12,a), sR = target(11,a), hL = target(24,a), hR = target(23,a);
@@ -408,8 +433,8 @@ function poseGarment(it){
   root.updateMatrixWorld(true);
   const dir = (p, q) => q.clone().sub(p).normalize();
   // braços: modelo L <- pessoa 12/14/16 ; modelo R <- pessoa 11/13/15
-  if (vis(14)){ const e = target(14,a); aim(b.upL, b.loL, dir(sL, e)); if (vis(16)) aim(b.loL, b.hdL, dir(e, target(16,a))); }
-  if (vis(13)){ const e = target(13,a); aim(b.upR, b.loR, dir(sR, e)); if (vis(15)) aim(b.loR, b.hdR, dir(e, target(15,a))); }
+  if (vis(14)){ const e = target(14,a); aim(b.upL, b.loL, dir(sL, e), it.sleeveDir.upL); if (vis(16)) aim(b.loL, b.hdL, dir(e, target(16,a))); }
+  if (vis(13)){ const e = target(13,a); aim(b.upR, b.loR, dir(sR, e), it.sleeveDir.upR); if (vis(15)) aim(b.loR, b.hdR, dir(e, target(15,a))); }
   // pernas (vestido): só se joelhos aparecem
   if (vis(26) && b.legL){ aim(b.legL, b.kneeL, dir(hL, target(26,a))); }
   if (vis(25) && b.legR){ aim(b.legR, b.kneeR, dir(hR, target(25,a))); }
@@ -550,11 +575,13 @@ async function poseLoop(){
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
+  FID++;
   computeFit();
   const fresh = lm && wl && now - lastSeen < 500 && vis(11) && vis(12);
-  ITEMS.forEach((it,i) => { if (it.root) it.root.visible = !!fresh && i === current; });
+  const act = ITEMS[current] ? activeParts(ITEMS[current]) : [];
+  ITEMS.forEach(it => { if (it.root) it.root.visible = !!fresh && act.includes(it); });
   headOcc.visible = neckOcc.visible = !!fresh;
-  if (fresh && ITEMS[current] && ITEMS[current].root) poseGarment(ITEMS[current]);
+  if (fresh) act.forEach(it => { if (it.root) poseGarment(it); });
   $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Mãos bem acima da cabeça por 2 s tiram foto'
                                 : 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
   renderer.render(scene, cam);
