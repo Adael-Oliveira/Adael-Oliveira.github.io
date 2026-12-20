@@ -10,6 +10,14 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
   #video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;transform:scaleX(-1)}
   #cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;pointer-events:none}
+  #cv.shadow{filter:drop-shadow(0 4px 9px rgba(0,0,0,.38))}
+  #recBadge{position:fixed;top:14px;left:14px;z-index:4;background:#d62839;color:#fff;font-weight:700;padding:6px 14px;border-radius:999px;display:none;font-variant-numeric:tabular-nums}
+  #recBadge.on{display:block;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.6}}
+  #toast{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);background:var(--panel);font-weight:700;font-size:20px;padding:10px 22px;border-radius:999px;z-index:4;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #toast.on{opacity:1}
+  .it.rec{background:#d62839}
+  .box video{max-width:100%;max-height:66vh;border-radius:12px;display:block;margin:0 auto 14px;background:#000}
   button,.btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:13px 26px;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
   button.sec,.btn.sec{background:#2a2f3a}
   #intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#2c1a33,#0d0f14 70%);z-index:10;padding:24px;text-align:center}
@@ -58,7 +66,7 @@
 <div id="intro">
   <div>
     <h1>Provador virtual 3D</h1>
-    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Mexa os braços e gire o corpo: a roupa 3D acompanha. Passe a mão sobre uma peça para vestir. Para tirar foto, segure as duas mãos bem acima da cabeça por 2 segundos ou toque em FOTO.</p>
+    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Mexa os braços e gire o corpo: a roupa 3D acompanha. Deslize a mão no ar para o lado para trocar de roupa. Para tirar foto, segure as duas mãos bem acima da cabeça por 2 segundos ou toque em FOTO.</p>
     <button id="start">Ligar câmera</button>
     <div id="status">Carregando peças 3D…</div>
   </div>
@@ -69,6 +77,8 @@
 <div id="list"></div>
 <div class="hand" id="h0"></div><div class="hand" id="h1"></div>
 <div id="count"></div>
+<div id="recBadge">● REC 00:00</div>
+<div id="toast"></div>
 <div id="flash"></div>
 <div id="credit">Modelos 3D: <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a> · CC BY 4.0 · modificados</div>
 
@@ -89,6 +99,14 @@
   </div>
   <div id="aMsg" style="color:var(--muted);margin-top:8px;min-height:1.5em"></div>
   <div id="aList"></div>
+</div></div>
+
+<div class="modal" id="mRec"><div class="box">
+  <video id="recVid" controls playsinline loop></video>
+  <div class="row">
+    <a id="dlv" class="btn" download="provador.mp4">Baixar vídeo</a>
+    <button class="sec" id="closeRec">Fechar</button>
+  </div>
 </div></div>
 
 <div class="modal" id="mShot"><div class="box">
@@ -136,6 +154,7 @@ const activeParts = it => it.group ? it.group.map(byId).filter(Boolean) : [it];
 // nomes de ossos aceitos (rig próprio, Mixamo ou VRM)
 const BONES = {
   hips:['Hips','mixamorig:Hips','mixamorigHips','J_Bip_C_Hips'],
+  spine:['Spine','mixamorig:Spine','mixamorigSpine','J_Bip_C_Spine'],
   upL:['UpperArm_L','mixamorig:LeftArm','mixamorigLeftArm','LeftArm','J_Bip_L_UpperArm'],
   loL:['LowerArm_L','mixamorig:LeftForeArm','mixamorigLeftForeArm','LeftForeArm','J_Bip_L_LowerArm'],
   hdL:['Hand_L','mixamorig:LeftHand','mixamorigLeftHand','LeftHand','J_Bip_L_Hand'],
@@ -161,6 +180,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, .9));
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-.4,.8,1); scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, .45); fill.position.set(.8,.1,.7); scene.add(fill);
+if (!MOBILE) cv.classList.add('shadow');
 function resize(){
   W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
   cam.left=-W/2; cam.right=W/2; cam.top=H/2; cam.bottom=-H/2; cam.updateProjectionMatrix();
@@ -386,6 +406,29 @@ function target(i, a){
   return SM[i].clone();
 }
 
+// ================= Balanço do tecido =================
+// a barra da roupa (presa ao quadril) atrasa um pouco quando a pessoa gira ou anda de lado
+let FDT = 1/60;
+const _up = new THREE.Vector3(0,1,0), _fw = new THREE.Vector3(0,0,1);
+function sway(it, fwd, mid, shW){
+  const b = it.bones; if (!b.hips || !b.spine || b.spine.parent !== b.hips) return;
+  const yaw = Math.atan2(fwd.x, fwd.z), S = it.sw ||= {y:yaw, vy:0, x:mid.x, vx:0};
+  let dy = yaw - S.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  S.vy += (40*dy - 6*S.vy)*FDT; S.y += S.vy*FDT;
+  S.vx += (35*(mid.x - S.x) - 6*S.vx)*FDT; S.x += S.vx*FDT;
+  let lag = S.y - yaw; lag = Math.atan2(Math.sin(lag), Math.cos(lag));
+  lag = THREE.MathUtils.clamp(lag*.7, -.22, .22);
+  const roll = THREE.MathUtils.clamp((S.x - mid.x)/shW * .35, -.12, .12);
+  if (Math.abs(lag) < 1e-3 && Math.abs(roll) < 1e-3) return;
+  const hw = b.hips.getWorldQuaternion(new THREE.Quaternion()), sw = b.spine.getWorldQuaternion(new THREE.Quaternion());
+  const up = _up.clone().applyQuaternion(hw), fw = new THREE.Vector3().crossVectors(new THREE.Vector3(1,0,0).applyQuaternion(hw), up).normalize();
+  const qW = new THREE.Quaternion().setFromAxisAngle(up, lag).multiply(new THREE.Quaternion().setFromAxisAngle(fw, roll));
+  const nh = qW.multiply(hw), pw = b.hips.parent.getWorldQuaternion(new THREE.Quaternion());
+  b.hips.quaternion.copy(pw.invert().multiply(nh.clone()));
+  b.spine.quaternion.copy(nh.invert().multiply(sw)); // peito continua no lugar, só a barra balança
+  b.hips.updateWorldMatrix(false, true);
+}
+
 // ================= Pose da roupa =================
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -431,6 +474,7 @@ function poseGarment(it){
   const b = it.bones;
   for (const kb in it.rest) b[kb].quaternion.copy(it.rest[kb]);
   root.updateMatrixWorld(true);
+  sway(it, z, mid, sL.distanceTo(sR));
   const dir = (p, q) => q.clone().sub(p).normalize();
   // braços: modelo L <- pessoa 12/14/16 ; modelo R <- pessoa 11/13/15
   if (vis(14)){ const e = target(14,a); aim(b.upL, b.loL, dir(sL, e), it.sleeveDir.upL); if (vis(16)) aim(b.loL, b.hdL, dir(e, target(16,a))); }
@@ -457,14 +501,16 @@ function renderList(){
   list.innerHTML = ITEMS.map((it,i) =>
     `<button class="it" data-i="${i}" aria-label="${esc(it.nome)}"><img src="${it.thumb}" alt=""><span class="lbl">${esc(it.nome)}</span><span class="ring"></span></button>`).join('')
     + `<button class="it txt" data-act="add" aria-label="Cadastrar peça">+ PEÇA<span class="lbl">Cadastrar peça da loja</span><span class="ring"></span></button>`
-    + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`;
+    + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`
+    + `<button class="it txt" data-act="rec" aria-label="Gravar vídeo">GRAVAR<span class="lbl">Gravar vídeo</span><span class="ring"></span></button>`;
+  updateRecBtn();
   select(Math.min(current, ITEMS.length-1));
 }
 function select(i){
   current = i;
   list.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', el.dataset.i !== undefined && +el.dataset.i === i));
 }
-function activate(el){ if (el.dataset.act === 'shot') startCount(); else if (el.dataset.act === 'add') openAdd(); else select(+el.dataset.i); }
+function activate(el){ if (el.dataset.act === 'rec') toggleRec(); else if (el.dataset.act === 'shot') startCount(); else if (el.dataset.act === 'add') openAdd(); else select(+el.dataset.i); }
 list.addEventListener('click', e => { const el = e.target.closest('.it'); if (el) activate(el); });
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,select,textarea') || document.querySelector('.modal.on')) return;
@@ -555,15 +601,94 @@ function handsUp(){
 function takePhoto(){
   const pr = renderer.getPixelRatio(), c = document.createElement('canvas');
   c.width = Math.round(W*pr); c.height = Math.round(H*pr);
-  const x = c.getContext('2d');
-  x.save(); x.translate(c.width,0); x.scale(-1,1);
-  x.drawImage(video, fit.ox*pr, fit.oy*pr, fit.dw*pr, fit.dh*pr); x.restore();
-  x.drawImage(cv, 0, 0, c.width, c.height);
+  composite(c.getContext('2d'), c.width, c.height);
   const url = c.toDataURL('image/png');
   $('shot').src = url; $('dl').href = url; $('mShot').classList.add('on');
   const f = $('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 60);
 }
 $('close').addEventListener('click', () => { $('mShot').classList.remove('on'); cooldown = 5; raise = 0; });
+
+// ================= Luz adaptada ao ambiente =================
+const probe = document.createElement('canvas'); probe.width = probe.height = 16;
+const pctx = probe.getContext('2d', {willReadFrequently:true});
+const hemi = scene.children.find(o => o.isHemisphereLight);
+let lightL = .5, lightC = new THREE.Color(1,1,1);
+function adaptLight(){
+  try {
+    pctx.drawImage(video, 0, 0, 16, 16);
+    const d = pctx.getImageData(0,0,16,16).data; let r=0,g=0,bb=0;
+    for (let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; bb+=d[i+2]; }
+    const n = d.length/4; r/=n*255; g/=n*255; bb/=n*255;
+    const L = .2126*r + .7152*g + .0722*bb; lightL += (L - lightL)*.15;
+    const m = Math.max(r,g,bb,.01); lightC.lerp(new THREE.Color(r/m, g/m, bb/m).lerp(new THREE.Color(1,1,1), .65), .15);
+    renderer.toneMappingExposure = THREE.MathUtils.clamp(.55 + lightL*1.15, .65, 1.35);
+    key.color.copy(lightC); if (hemi) hemi.color.copy(lightC);
+  } catch(e){}
+}
+
+// ================= Gravação =================
+let rec = null, recStart = 0, recCanvas = null, recCtx = null;
+const even = v => Math.max(2, Math.round(v/2)*2);
+function composite(x, w, h){
+  const k = w / W;
+  x.save(); x.translate(w,0); x.scale(-1,1); x.drawImage(video, fit.ox*k, fit.oy*k, fit.dw*k, fit.dh*k); x.restore();
+  x.save(); x.shadowColor = 'rgba(0,0,0,.38)'; x.shadowBlur = 10*k; x.shadowOffsetY = 4*k; x.drawImage(cv, 0, 0, w, h); x.restore();
+}
+function pickMime(){
+  if (!window.MediaRecorder) return null;
+  for (const m of ['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+function updateRecBtn(){
+  const el = list.querySelector('[data-act="rec"]'); if (!el) return;
+  el.classList.toggle('rec', !!rec);
+  el.firstChild.textContent = rec ? 'PARAR' : 'GRAVAR';
+  el.querySelector('.lbl').textContent = rec ? 'Parar gravação' : 'Gravar vídeo';
+}
+function startRec(){
+  const mime = pickMime();
+  if (mime === null || !HTMLCanvasElement.prototype.captureStream){ toast('Este navegador não grava vídeo'); return; }
+  const s = Math.min(1.5, renderer.getPixelRatio());
+  recCanvas = document.createElement('canvas'); recCanvas.width = even(W*s); recCanvas.height = even(H*s);
+  recCtx = recCanvas.getContext('2d'); composite(recCtx, recCanvas.width, recCanvas.height);
+  const chunks = [], r = new MediaRecorder(recCanvas.captureStream(30), mime ? {mimeType:mime, videoBitsPerSecond:6e6} : undefined);
+  r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  r.onstop = () => {
+    const type = r.mimeType || mime || 'video/webm', blob = new Blob(chunks, {type}), url = URL.createObjectURL(blob);
+    $('recVid').src = url; $('dlv').href = url; $('dlv').download = 'provador.' + (type.includes('mp4') ? 'mp4' : 'webm');
+    $('mRec').classList.add('on'); rec = null; $('recBadge').classList.remove('on'); updateRecBtn();
+  };
+  r.start(500); rec = r; recStart = performance.now(); $('recBadge').classList.add('on'); updateRecBtn();
+}
+function stopRec(){ if (rec && rec.state !== 'inactive') rec.stop(); }
+const toggleRec = () => rec ? stopRec() : startRec();
+$('closeRec').addEventListener('click', () => { const v = $('recVid'); v.pause(); $('mRec').classList.remove('on'); cooldown = 3; });
+
+// ================= Gesto de deslizar a mão =================
+let toastT = 0;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1400); }
+const hist = [[],[]]; let swipeCool = 0;
+function swipe(now){
+  if (swipeCool > 0 || document.querySelector('.modal.on') || count > 0) { hist[0].length = hist[1].length = 0; return; }
+  const shW = Math.hypot(sx(11)-sx(12), sy(11)-sy(12));
+  const both = lm[15].y < lm[0].y && lm[16].y < lm[0].y;
+  [[19,15,13],[20,16,14]].forEach(([f,w,e], h) => {
+    const H_ = hist[h];
+    const ok = !both && (lm[w].visibility??1) > .7 && vis(e) && lm[w].y < lm[e].y && lm[w].y > lm[0].y - .05;
+    if (!ok){ H_.length = 0; return; }
+    H_.push({t:now, x:sx(f), y:sy(f)});
+    while (H_.length && now - H_[0].t > 450) H_.shift();
+    if (H_.length < 4) return;
+    const a = H_[0], z = H_[H_.length-1], dx = z.x - a.x, dy = z.y - a.y;
+    if (Math.abs(dx) > shW*1.1 && Math.abs(dy) < Math.abs(dx)*.55){
+      const d = dx < 0 ? 1 : -1, n = ITEMS.length;
+      select((current + d + n) % n);
+      toast((d > 0 ? '◀  ' : '') + ITEMS[current].nome + (d < 0 ? '  ▶' : ''));
+      swipeCool = .9; hist[0].length = hist[1].length = 0;
+    }
+  });
+}
 
 // ================= Loops =================
 async function poseLoop(){
@@ -575,17 +700,26 @@ async function poseLoop(){
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now-last)/1000); last = now;
-  FID++;
+  FID++; FDT = Math.max(dt, 1/120);
+  if (FID % 8 === 0) adaptLight();
   computeFit();
   const fresh = lm && wl && now - lastSeen < 500 && vis(11) && vis(12);
   const act = ITEMS[current] ? activeParts(ITEMS[current]) : [];
   ITEMS.forEach(it => { if (it.root) it.root.visible = !!fresh && act.includes(it); });
   headOcc.visible = neckOcc.visible = !!fresh;
   if (fresh) act.forEach(it => { if (it.root) poseGarment(it); });
-  $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Mãos bem acima da cabeça por 2 s tiram foto'
+  $('hint').textContent = fresh ? 'Deslize a mão para o lado para trocar de roupa · Mãos bem acima da cabeça por 2 s tiram foto'
                                 : 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
   renderer.render(scene, cam);
   handHover(dt);
+  if (swipeCool > 0) swipeCool -= dt;
+  if (fresh) swipe(now); else hist[0].length = hist[1].length = 0;
+  if (rec){
+    composite(recCtx, recCanvas.width, recCanvas.height);
+    const t = (now - recStart)/1000;
+    $('recBadge').textContent = `● REC ${String(Math.floor(t/60)).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+    if (t > 60) stopRec();
+  }
   if (cooldown > 0) cooldown -= dt;
   if (fresh && count <= 0 && cooldown <= 0 && !document.querySelector('.modal.on') && handsUp()){
     raise += dt;
