@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provador virtual 3D</title>
+<style>
+  :root{--bg:#0d0f14;--ink:#f4f5f7;--accent:#ff4d6d;--muted:#a3abb9;--panel:rgba(13,15,20,.72)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;transform:scaleX(-1)}
+  #cv{position:fixed;inset:0;width:100vw;height:100vh;display:block;pointer-events:none}
+  button,.btn{font:inherit;font-weight:600;border:0;border-radius:999px;padding:13px 26px;background:var(--accent);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+  button.sec,.btn.sec{background:#2a2f3a}
+  #intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#2c1a33,#0d0f14 70%);z-index:10;padding:24px;text-align:center}
+  #intro h1{font-size:clamp(32px,6vw,54px);line-height:1.05;margin:0 0 12px}
+  #intro p{color:var(--muted);max-width:560px;margin:0 auto 24px}
+  #status{color:var(--muted);margin-top:16px;min-height:1.5em}
+  #hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);padding:8px 18px;border-radius:999px;font-weight:600;font-size:15px;text-align:center;max-width:calc(100vw - 120px);z-index:3}
+  #list{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+  .it{position:relative;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.45);background:#222 center/cover;cursor:pointer;padding:0;overflow:visible}
+  .it.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,77,109,.35)}
+  .it img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+  .it .lbl{position:absolute;right:76px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--panel);padding:4px 12px;border-radius:999px;font-size:14px;display:none}
+  .it.sel .lbl,.it.hov .lbl{display:block}
+  .it .ring{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));pointer-events:none}
+  .it.txt{display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:#2a2f3a}
+  .hand{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--accent);background:rgba(255,77,109,.3);z-index:4;display:none;pointer-events:none}
+  #count{position:fixed;inset:0;display:none;place-items:center;font-size:30vh;font-weight:800;background:rgba(0,0,0,.25);z-index:5;pointer-events:none}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6;transition:opacity .35s}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;z-index:8;padding:20px}
+  .modal.on{display:grid}
+  .box{background:#161a22;border-radius:18px;padding:20px;max-width:min(92vw,900px);text-align:center}
+  .box img{max-width:100%;max-height:68vh;border-radius:12px;display:block;margin:0 auto 14px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .box label{display:block;text-align:left;margin:10px 0;font-weight:600}
+  .box input[type=file]{display:block;margin-top:6px;font-size:15px;color:var(--muted)}
+  .box small{color:var(--muted);display:block;text-align:left;margin-bottom:12px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="intro">
+  <div>
+    <h1>Provador virtual 3D</h1>
+    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Gire o corpo para ver a roupa de lado e de costas. Passe a mão sobre uma peça para vestir. Levante as duas mãos para tirar foto.</p>
+    <button id="start">Ligar câmera</button>
+    <div id="status"></div>
+  </div>
+</div>
+<video id="video" playsinline muted></video>
+<canvas id="cv"></canvas>
+<div id="hint">Fique de frente, com o tronco aparecendo</div>
+<div id="list"></div>
+<div class="hand" id="h0"></div><div class="hand" id="h1"></div>
+<div id="count"></div>
+<div id="flash"></div>
+
+<div class="modal" id="mShot"><div class="box">
+  <img id="shot" alt="Sua foto no provador">
+  <div class="row">
+    <a id="dl" class="btn" download="provador.png">Baixar foto</a>
+    <button class="sec" data-close>Fechar</button>
+  </div>
+</div></div>
+
+<div class="modal" id="mUp"><div class="box" style="max-width:420px">
+  <h2 style="margin:0 0 6px">Sua peça</h2>
+  <small>Use fotos da peça esticada (flat lay), de preferência PNG sem fundo, com a peça ocupando a foto toda.</small>
+  <label>Foto da frente<input type="file" id="fFront" accept="image/*"></label>
+  <label>Foto das costas (opcional)<input type="file" id="fBack" accept="image/*"></label>
+  <label><input type="checkbox" id="fLong"> Manga longa</label>
+  <div class="row" style="margin-top:14px">
+    <button id="wear">Vestir</button>
+    <button class="sec" data-close>Cancelar</button>
+  </div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const video = $('video'), cv = $('cv');
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let W = innerWidth, H = innerHeight;
+
+// ================= Texturas de tecido =================
+const TEX = 1024, SL = 256;
+function mk(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+function noise(ctx,w,h,amt){
+  const d = ctx.getImageData(0,0,w,h), p = d.data;
+  for (let i=0;i<p.length;i+=4){ const n=(Math.random()-.5)*amt; p[i]+=n; p[i+1]+=n; p[i+2]+=n; }
+  ctx.putImageData(d,0,0);
+}
+function seams(ctx){
+  ctx.fillStyle='rgba(0,0,0,.18)';
+  for (const x of [0,TEX/2-2,TEX-4]) ctx.fillRect(x,0,4,TEX);
+  ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=3; ctx.setLineDash([10,8]);
+  ctx.beginPath(); ctx.moveTo(0,TEX-28); ctx.lineTo(TEX,TEX-28); ctx.stroke(); ctx.setLineDash([]);
+}
+function stitch(ctx,pts,color){
+  ctx.strokeStyle=color; ctx.lineWidth=3; ctx.setLineDash([9,7]);
+  ctx.beginPath(); ctx.moveTo(pts[0],pts[1]); for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]); ctx.stroke(); ctx.setLineDash([]);
+}
+function plaid(ctx,w,h,step,base,dark,light){
+  ctx.fillStyle=base; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=dark; ctx.globalAlpha=.55;
+  for(let y=0;y<h;y+=step) ctx.fillRect(0,y,w,step*.42);
+  for(let x=0;x<w;x+=step) ctx.fillRect(x,0,step*.42,h);
+  ctx.globalAlpha=.5; ctx.fillStyle=light;
+  for(let y=0;y<h;y+=step) ctx.fillRect(0,y+step*.7,w,step*.04);
+  for(let x=0;x<w;x+=step) ctx.fillRect(x+step*.7,0,step*.04,h);
+  ctx.globalAlpha=.06; ctx.strokeStyle='#fff'; ctx.lineWidth=1;
+  for(let i=-h;i<w;i+=5){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+h,h); ctx.stroke(); }
+  ctx.globalAlpha=1;
+}
+function denim(ctx,w,h){
+  ctx.fillStyle='#3a5d8a'; ctx.fillRect(0,0,w,h);
+  ctx.lineWidth=1.4;
+  for(let i=-h;i<w;i+=4){ ctx.strokeStyle=`rgba(255,255,255,${.05+Math.random()*.06})`; ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+h*.6,h); ctx.stroke(); }
+  noise(ctx,w,h,34);
+}
+function buttons(ctx,x,y0,y1,step,r,color){
+  for(let y=y0;y<y1;y+=step){
+    ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x-r*.25,y-r*.2,r*.15,0,7); ctx.arc(x+r*.25,y+r*.2,r*.15,0,7); ctx.fill();
+  }
+}
+
+const ITEMS = [
+  { name:'Camiseta estampada', sleeve:'short', len:1.12, draw(c){
+      c.fillStyle='#ece7de'; c.fillRect(0,0,TEX,TEX); noise(c,TEX,TEX,14);
+      const g=c.createLinearGradient(0,250,0,470); g.addColorStop(0,'#ff9f43'); g.addColorStop(1,'#ee5a8a');
+      c.save(); c.beginPath(); c.arc(256,360,120,0,7); c.clip(); c.fillStyle=g; c.fillRect(120,230,280,260);
+      c.fillStyle='#ece7de'; for(let i=0;i<5;i++) c.fillRect(120,400+i*16,280,6+i*1.5);
+      c.restore();
+      c.fillStyle='#2b2d42'; c.textAlign='center'; c.font='800 64px system-ui,sans-serif'; c.fillText('SOL & MAR',256,555);
+      c.font='600 24px system-ui,sans-serif'; c.fillText('VERÃO 2026',256,592);
+      c.font='700 28px system-ui,sans-serif'; c.fillText('LOJA',768,140);
+      c.fillStyle='rgba(0,0,0,.12)'; c.fillRect(0,0,TEX,22); seams(c);
+    }, sleeveDraw(c){ c.fillStyle='#ece7de'; c.fillRect(0,0,SL,SL); noise(c,SL,SL,14); } },
+
+  { name:'Listrada marinho', sleeve:'short', len:1.1, draw(c){
+      c.fillStyle='#f4f3ef'; c.fillRect(0,0,TEX,TEX);
+      c.fillStyle='#1f3358'; for(let y=40;y<TEX;y+=72) c.fillRect(0,y,TEX,34);
+      noise(c,TEX,TEX,16);
+      c.strokeStyle='rgba(0,0,0,.35)'; c.lineWidth=3; c.strokeRect(300,250,96,110);
+      c.fillStyle='rgba(0,0,0,.15)'; c.fillRect(0,0,TEX,22); seams(c);
+    }, sleeveDraw(c){ c.fillStyle='#f4f3ef'; c.fillRect(0,0,SL,SL); c.fillStyle='#1f3358'; for(let y=0;y<SL;y+=SL/5) c.fillRect(0,y,SL,SL/10); noise(c,SL,SL,16); } },
+
+  { name:'Camisa xadrez', sleeve:'long', len:1.15, draw(c){
+      plaid(c,TEX,TEX,140,'#9e1b22','#161616','#e9c46a'); noise(c,TEX,TEX,18);
+      c.fillStyle='rgba(0,0,0,.18)'; c.fillRect(238,0,36,TEX);
+      buttons(c,256,130,TEX-60,130,11,'#f1f1f1');
+      c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=3; c.strokeRect(110,230,110,120);
+      c.fillStyle='rgba(0,0,0,.25)'; c.fillRect(110,230,110,30); buttons(c,165,252,253,1,7,'#f1f1f1');
+      stitch(c,[512,150,1024,150],'rgba(0,0,0,.35)'); seams(c);
+    }, sleeveDraw(c){ plaid(c,SL,SL,128,'#9e1b22','#161616','#e9c46a'); noise(c,SL,SL,18); } },
+
+  { name:'Jaqueta jeans', sleeve:'long', len:1.02, draw(c){
+      denim(c,TEX,TEX);
+      c.fillStyle='rgba(0,0,0,.2)'; c.fillRect(240,0,32,TEX);
+      stitch(c,[236,0,236,TEX],'#d08a3a'); stitch(c,[276,0,276,TEX],'#d08a3a');
+      stitch(c,[0,170,TEX,170],'#d08a3a'); stitch(c,[0,180,TEX,180],'#d08a3a');
+      for (const x of [100,302]){
+        c.fillStyle='rgba(0,0,0,.22)'; c.fillRect(x,215,112,46);
+        stitch(c,[x,215,x+112,215,x+112,330,x,330,x,215],'#d08a3a');
+        buttons(c,x+56,240,241,1,10,'#b87333');
+      }
+      buttons(c,256,110,TEX-90,140,13,'#b87333');
+      c.fillStyle='rgba(0,0,0,.22)'; c.fillRect(0,TEX-90,TEX,90);
+      stitch(c,[0,TEX-86,TEX,TEX-86],'#d08a3a'); stitch(c,[0,TEX-12,TEX,TEX-12],'#d08a3a');
+      stitch(c,[640,180,640,TEX-90],'#d08a3a'); stitch(c,[896,180,896,TEX-90],'#d08a3a');
+      c.fillStyle='rgba(0,0,0,.18)'; for (const x of [0,TEX/2-3,TEX-6]) c.fillRect(x,0,6,TEX);
+    }, sleeveDraw(c){ denim(c,SL,SL); stitch(c,[0,SL-14,SL,SL-14],'#d08a3a'); } },
+
+  { name:'Moletom verde', sleeve:'long', len:1.1, draw(c){
+      c.fillStyle='#55684a'; c.fillRect(0,0,TEX,TEX); noise(c,TEX,TEX,22);
+      c.fillStyle='rgba(0,0,0,.14)';
+      c.beginPath(); c.moveTo(140,620); c.lineTo(372,620); c.lineTo(400,860); c.lineTo(112,860); c.closePath(); c.fill();
+      stitch(c,[140,620,372,620,400,860,112,860,140,620],'rgba(0,0,0,.35)');
+      c.fillStyle='rgba(0,0,0,.2)'; c.fillRect(0,TEX-80,TEX,80);
+      c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=2; for(let x=0;x<TEX;x+=10){ c.beginPath(); c.moveTo(x,TEX-80); c.lineTo(x,TEX); c.stroke(); }
+      c.strokeStyle='#e8e4da'; c.lineWidth=9; c.lineCap='round';
+      for (const x of [226,286]){ c.beginPath(); c.moveTo(x,10); c.lineTo(x+(x<256?-6:6),230); c.stroke(); c.fillStyle='#c0c0c0'; c.fillRect(x+(x<256?-11:1),228,10,26); }
+      seams(c);
+    }, sleeveDraw(c){ c.fillStyle='#55684a'; c.fillRect(0,0,SL,SL); noise(c,SL,SL,22); c.fillStyle='rgba(0,0,0,.2)'; c.fillRect(0,SL-30,SL,30); } },
+];
+
+function texFromCanvas(c, repeat){
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  if (repeat){ t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  return t;
+}
+function buildItem(it){
+  const c = mk(TEX,TEX); it.draw(c.getContext('2d'));
+  const s = mk(SL,SL); it.sleeveDraw(s.getContext('2d'));
+  it.tex = texFromCanvas(c,false); it.stex = texFromCanvas(s,true);
+  const th = mk(128,128); th.getContext('2d').drawImage(c,56,120,400,400,0,0,128,128);
+  it.thumb = th.toDataURL();
+}
+ITEMS.forEach(buildItem);
+
+// ---- peça do lojista a partir de fotos ----
+function avgColor(img){
+  const c = mk(16,16), x = c.getContext('2d'); x.drawImage(img,0,0,16,16);
+  const p = x.getImageData(5,6,6,6).data; let r=0,g=0,b=0,n=0;
+  for (let i=0;i<p.length;i+=4){ if (p[i+3]<128) continue; r+=p[i]; g+=p[i+1]; b+=p[i+2]; n++; }
+  n = n||1; return `rgb(${r/n|0},${g/n|0},${b/n|0})`;
+}
+function loadImg(file){ return new Promise((ok,err)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=err; i.src=URL.createObjectURL(file); }); }
+async function buildCustom(){
+  const ff = $('fFront').files[0]; if (!ff) return false;
+  const front = await loadImg(ff);
+  const bf = $('fBack').files[0]; const back = bf ? await loadImg(bf) : null;
+  const base = avgColor(front);
+  const it = { name:'Sua peça', sleeve: $('fLong').checked ? 'long' : 'short', len:1.12, custom:true,
+    draw(c){
+      c.fillStyle=base; c.fillRect(0,0,TEX,TEX);
+      const crop = im => [im.width*.18, im.height*.05, im.width*.64, im.height*.93];
+      c.drawImage(front, ...crop(front), 0,0,TEX/2,TEX);
+      if (back) c.drawImage(back, ...crop(back), TEX/2,0,TEX/2,TEX);
+      else noise(c,TEX,TEX,0);
+      seams(c);
+    },
+    sleeveDraw(c){
+      c.fillStyle=base; c.fillRect(0,0,SL,SL);
+      c.drawImage(front, front.width*.44, front.height*.82, front.width*.12, front.height*.1, 0,0,SL,SL);
+      noise(c,SL,SL,10);
+    }};
+  buildItem(it);
+  const i = ITEMS.findIndex(x=>x.custom);
+  if (i >= 0) ITEMS[i] = it; else ITEMS.push(it);
+  renderList(); select(ITEMS.indexOf(it));
+  return true;
+}
+
+// ================= Cena 3D =================
+const renderer = new THREE.WebGLRenderer({canvas:cv, alpha:true, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-W/2, W/2, H/2, -H/2, -6000, 6000);
+cam.position.z = 3000;
+scene.add(new THREE.AmbientLight(0xffffff, .72));
+const sun = new THREE.DirectionalLight(0xffffff, .55); sun.position.set(-.3,.7,1); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffffff, .2); rim.position.set(.8,-.2,.6); scene.add(rim);
+
+function resize(){
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  cam.left=-W/2; cam.right=W/2; cam.top=H/2; cam.bottom=-H/2; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// tronco: grade NU x NV
+const NU = 44, NV = 24;
+const tPos = new Float32Array((NU+1)*NV*3), tUv = new Float32Array((NU+1)*NV*2), tIdx = [];
+for (let i=0;i<NV;i++) for (let j=0;j<=NU;j++){ const k=i*(NU+1)+j; tUv[k*2]=j/NU; tUv[k*2+1]=1-i/(NV-1); }
+for (let i=0;i<NV-1;i++) for (let j=0;j<NU;j++){
+  const a=i*(NU+1)+j, b=a+1, c=a+NU+1, d=c+1; tIdx.push(a,c,b, b,c,d);
+}
+const tGeo = new THREE.BufferGeometry();
+tGeo.setAttribute('position', new THREE.BufferAttribute(tPos,3));
+tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv,2));
+tGeo.setIndex(tIdx);
+const tMat = new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
+const torso = new THREE.Mesh(tGeo, tMat); torso.frustumCulled = false; scene.add(torso);
+
+// dobras fixas do tecido
+const fold = [];
+for (let i=0;i<NV;i++){ fold[i]=[]; for (let j=0;j<=NU;j++){ const th=2*Math.PI*j/NU;
+  fold[i][j] = .014*Math.sin(7*th+i*.9) + .009*Math.sin(13*th-i*1.7) + .006*Math.sin(23*th+i*2.3); } }
+
+// mangas: tubos
+const NS = 14, NP = 16;
+function makeSleeve(){
+  const pos = new Float32Array(NS*(NP+1)*3), uv = new Float32Array(NS*(NP+1)*2), idx=[];
+  for (let i=0;i<NS-1;i++) for (let j=0;j<NP;j++){ const a=i*(NP+1)+j, b=a+1, c=a+NP+1, d=c+1; idx.push(a,c,b,b,c,d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+  g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({side:THREE.DoubleSide}));
+  m.frustumCulled = false; scene.add(m); return m;
+}
+const sleeves = [makeSleeve(), makeSleeve()];
+
+let current = 0;
+function select(i){
+  current = i; const it = ITEMS[i];
+  tMat.map = it.tex; tMat.needsUpdate = true;
+  sleeves.forEach(s => { s.material.map = it.stex; s.material.needsUpdate = true; });
+  document.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
+}
+
+// ================= Rastreamento =================
+let lm = null, wl = null, lastSeen = 0;
+const pose = new Pose({locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}`});
+pose.setOptions({modelComplexity: MOBILE ? 0 : 1, smoothLandmarks:true, enableSegmentation:false, minDetectionConfidence:.5, minTrackingConfidence:.5});
+pose.onResults(r => { if (r.poseLandmarks && r.poseWorldLandmarks){ lm = r.poseLandmarks; wl = r.poseWorldLandmarks; lastSeen = performance.now(); } });
+
+let fit = {ox:0,oy:0,dw:1,dh:1};
+function computeFit(){
+  const vw = video.videoWidth||1280, vh = video.videoHeight||720, s = Math.max(W/vw, H/vh);
+  fit = {dw:vw*s, dh:vh*s, ox:(W-vw*s)/2, oy:(H-vh*s)/2};
+}
+const P = i => ({x: W - (fit.ox + lm[i].x*fit.dw), y: fit.oy + lm[i].y*fit.dh});
+const vis = i => (lm[i].visibility ?? 1) > .5;
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}), add=(a,b)=>({x:a.x+b.x,y:a.y+b.y}), mul=(a,k)=>({x:a.x*k,y:a.y*k}),
+      len=a=>Math.hypot(a.x,a.y), nrm=a=>{const l=len(a)||1;return{x:a.x/l,y:a.y/l}}, lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}),
+      d3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z), m3=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+
+// estado suavizado + física
+const S = {yaw:0, trueW:0, hipW:0, tl:0, init:false};
+const phys = {pos:null, vel:{x:0,y:0}, yaw:0, yawV:0};
+const ema = (k,v,a) => { S[k] = S.init ? S[k] + (v - S[k])*a : v; };
+
+function frameBody(dt){
+  if (!vis(11) || !vis(12)) return null;
+  const s11 = P(11), s12 = P(12), sm = lerp(s11,s12,.5);
+  const appW = len(sub(s12,s11));
+  // giro do corpo pela profundidade dos ombros (+ = lado do ombro 12 vem para frente)
+  let yaw = Math.atan2(-(wl[12].z - wl[11].z), Math.abs(wl[12].x - wl[11].x));
+  yaw = clamp(yaw, -1.3, 1.3);
+  const sh3 = d3(wl[11],wl[12]), tor3 = d3(m3(wl[11],wl[12]), m3(wl[23],wl[24])), hip3 = d3(wl[23],wl[24]);
+  const hipsOk = vis(23) && vis(24);
+  let trueW, tl, spine;
+  if (hipsOk){
+    const hm = lerp(P(23),P(24),.5); tl = len(sub(hm,sm));
+    trueW = tl * sh3 / (tor3||1); spine = nrm(sub(hm,sm));
+  } else {
+    trueW = appW / Math.max(Math.cos(yaw), .45);
+    tl = trueW * (tor3/(sh3||1));
+    const r = nrm(sub(s12,s11)); spine = {x:-r.y, y:r.x}; if (spine.y < 0) spine = mul(spine,-1);
+  }
+  trueW = clamp(trueW, appW*.9, appW*3.2);
+  tl = clamp(tl, trueW*.9, trueW*2.2);
+  const hipW = clamp(hip3/(sh3||1), .6, 1) * trueW;
+  ema('yaw', yaw, .45); ema('trueW', trueW, .3); ema('hipW', hipW, .3); ema('tl', tl, .3); S.init = true;
+
+  // eixo "direita" ortogonal à coluna, apontando para o ombro 12
+  let R = {x:-spine.y, y:spine.x}; const d = sub(s12,s11); if (R.x*d.x + R.y*d.y < 0) R = mul(R,-1);
+  const scale = S.trueW / (sh3||1);
+  return {s11, s12, sm, spine, R, scale, yaw:S.yaw, w:S.trueW, hipW:S.hipW, tl:S.tl};
+}
+
+function updatePhysics(F, it, dt, top){
+  const Lg = F.tl * it.len;
+  const target = add(top, mul(F.spine, Lg));
+  if (!phys.pos){ phys.pos = {...target}; phys.vel = {x:0,y:0}; phys.yaw = F.yaw; phys.yawV = 0; }
+  const k = 55, c = 7.5;
+  const ax = k*(target.x-phys.pos.x) - c*phys.vel.x, ay = k*(target.y-phys.pos.y) - c*phys.vel.y + 120;
+  phys.vel.x += ax*dt; phys.vel.y += ay*dt;
+  phys.pos.x += phys.vel.x*dt; phys.pos.y += phys.vel.y*dt;
+  let off = sub(phys.pos, target); const lim = F.w*.22;
+  if (len(off) > lim) off = mul(nrm(off), lim);
+  const ya = 38*(F.yaw-phys.yaw) - 6*phys.yawV; phys.yawV += ya*dt; phys.yaw += phys.yawV*dt;
+  const speed = len(phys.vel) + Math.abs(phys.yawV)*F.w;
+  return {off, yawLag: phys.yaw, ripple: clamp(speed/(F.w*5),0,1)*.07, Lg};
+}
+
+let T = 0;
+function updateTorso(F, it, ph, top){
+  const a = F.w/2*1.12, hip = clamp(F.hipW/2*1.14, a*.78, a*1.04), waist = (a*.3 + hip*.7)*.97, neck = F.w*.2;
+  const neckDip = F.w*(it.sleeve==='long' && it.name.includes('Jaqueta') ? .3 : it.name.includes('xadrez') ? .2 : .12);
+  const Lg = ph.Lg, d0 = F.w*.1;
+  let k = 0;
+  for (let i=0;i<NV;i++){
+    const v = i/(NV-1);
+    let hw = v<.1 ? neck + (a*.86-neck)*sstep(0,.1,v) : v<.18 ? a*.86 + a*.14*sstep(.1,.18,v)
+           : v<.55 ? a + (waist-a)*sstep(.18,.55,v) : waist + (hip-waist)*sstep(.55,1,v);
+    const dr = v<.1 ? .95 + (.62-.95)*(v/.1) : .62;
+    const dist = v<.15 ? (v/.15)*d0 : d0 + (v-.15)/.85*(Lg-d0);
+    const wv = Math.pow(sstep(.3,1,v),1.4);
+    const C = add(add(top, mul(F.spine, dist)), mul(ph.off, wv));
+    const yv = F.yaw + (ph.yawLag - F.yaw)*wv, c = Math.cos(yv), s = Math.sin(yv);
+    for (let j=0;j<=NU;j++){
+      const th = Math.PI - 2*Math.PI*j/NU;
+      const m = 1 + fold[i][j]*(.4+v) + ph.ripple*wv*Math.sin(4*th + T*9) + .02*wv*Math.sin(3*th - T*2);
+      const lx = hw*m*Math.cos(th), lz = hw*dr*m*Math.sin(th);
+      const xp = c*lx - s*lz, zp = s*lx + c*lz;
+      const dip = v<.12 ? neckDip*(1-v/.12)*Math.pow(Math.max(0,Math.sin(th)),1.5) : 0;
+      const px = C.x + F.R.x*xp + F.spine.x*dip, py = C.y + F.R.y*xp + F.spine.y*dip;
+      tPos[k++] = px - W/2; tPos[k++] = H/2 - py; tPos[k++] = zp;
+    }
+  }
+  tGeo.attributes.position.needsUpdate = true; tGeo.computeVertexNormals();
+}
+
+function updateSleeve(mesh, side, F, it){
+  const [iS,iE,iW] = side > 0 ? [12,14,16] : [11,13,15];
+  const sh = P(iS);
+  const start = add(add(sh, mul(F.R, side*F.w*.03)), mul(F.spine, -F.w*.02));
+  const sz = side*(F.w/2)*Math.sin(F.yaw)*.9;
+  const zOf = i => sz - (wl[i].z - wl[iS].z)*F.scale;
+  let el = vis(iE) ? P(iE) : add(start, mul(F.spine, F.w*.75)), ez = vis(iE) ? zOf(iE) : sz;
+  let wr = vis(iW) ? P(iW) : add(el, mul(F.spine, F.w*.7)), wz = vis(iW) ? zOf(iW) : ez;
+  let pts, rad;
+  if (it.sleeve === 'short'){
+    const e = lerp(start, el, .48);
+    pts = [[start, sz], [e, sz + (ez-sz)*.48]]; rad = [F.w*.2, F.w*.175];
+  } else {
+    const w2 = lerp(el, wr, .93);
+    pts = [[start, sz], [el, ez], [w2, ez + (wz-ez)*.93]]; rad = [F.w*.175, F.w*.135, F.w*.11];
+  }
+  // comprimento acumulado
+  const L = [0]; for (let i=1;i<pts.length;i++) L.push(L[i-1] + len(sub(pts[i][0], pts[i-1][0])) + 1e-3);
+  const total = L[L.length-1];
+  const pos = mesh.geometry.attributes.position.array, uv = mesh.geometry.attributes.uv.array;
+  let k = 0, q = 0;
+  for (let i=0;i<NS;i++){
+    const t = i/(NS-1)*total;
+    let sgi = 1; while (sgi < pts.length-1 && L[sgi] < t) sgi++;
+    const a = pts[sgi-1], b = pts[sgi], u = clamp((t-L[sgi-1])/(L[sgi]-L[sgi-1]),0,1);
+    const p = lerp(a[0], b[0], u), z = a[1] + (b[1]-a[1])*u, r = rad[sgi-1] + (rad[sgi]-rad[sgi-1])*u;
+    let dir = sub(b[0], a[0]); dir = len(dir) < 2 ? F.spine : nrm(dir);
+    const n = {x:-dir.y, y:dir.x};
+    const flare = 1 + (i === NS-1 && it.sleeve === 'short' ? .05 : 0);
+    for (let j=0;j<=NP;j++){
+      const ph = 2*Math.PI*j/NP, rr = r*flare*(1 + .03*Math.sin(5*ph + i));
+      const x = p.x + n.x*rr*Math.cos(ph), y = p.y + n.y*rr*Math.cos(ph);
+      pos[k++] = x - W/2; pos[k++] = H/2 - y; pos[k++] = z + rr*Math.sin(ph);
+      uv[q++] = j/NP*2; uv[q++] = (t/(F.w*.5));
+    }
+  }
+  mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.uv.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+}
+
+// ================= Interface =================
+const list = $('list');
+function renderList(){
+  list.innerHTML = ITEMS.map((it,i) =>
+    `<button class="it" data-i="${i}" aria-label="${it.name}"><img src="${it.thumb}" alt=""><span class="lbl">${it.name}</span><span class="ring"></span></button>`).join('')
+    + `<button class="it txt" data-act="up" aria-label="Enviar fotos da sua peça">FOTOS<span class="lbl">Sua peça (fotos)</span><span class="ring"></span></button>`
+    + `<button class="it txt" data-act="shot" aria-label="Tirar foto">FOTO<span class="lbl">Tirar foto</span><span class="ring"></span></button>`;
+  list.querySelectorAll('.it').forEach(el => el.classList.toggle('sel', +el.dataset.i === current && el.dataset.i !== undefined));
+}
+function activate(el, byHand){
+  if (el.dataset.act === 'shot') startCount();
+  else if (el.dataset.act === 'up'){ if (!byHand) $('mUp').classList.add('on'); }
+  else select(+el.dataset.i);
+}
+list.addEventListener('click', e => { const el = e.target.closest('.it'); if (el) activate(el, false); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.remove('on')));
+$('wear').addEventListener('click', async () => { if (await buildCustom()) $('mUp').classList.remove('on'); });
+addEventListener('keydown', e => {
+  if (e.key==='ArrowDown'||e.key==='ArrowRight') select((current+1)%ITEMS.length);
+  if (e.key==='ArrowUp'||e.key==='ArrowLeft') select((current-1+ITEMS.length)%ITEMS.length);
+  if (e.key===' ') startCount();
+});
+renderList(); select(0);
+
+const dwell = new Map(), DWELL = 900;
+function handHover(dt){
+  const hands = [];
+  if (lm && performance.now()-lastSeen < 500) for (const i of [19,20]) if (vis(i)) hands.push(P(i));
+  [$('h0'),$('h1')].forEach((h,i) => { const p = hands[i]; h.style.display = p ? 'block' : 'none'; if (p){ h.style.left=p.x+'px'; h.style.top=p.y+'px'; } });
+  list.querySelectorAll('.it').forEach(el => {
+    if (el.dataset.act === 'up'){ return; }
+    const r = el.getBoundingClientRect();
+    const over = hands.some(p => p.x > r.left-12 && p.x < r.right+12 && p.y > r.top-12 && p.y < r.bottom+12);
+    let t = over ? (dwell.get(el)||0) + dt*1000 : 0;
+    if (t >= DWELL){ activate(el, true); t = -1e9; }
+    dwell.set(el, t);
+    el.classList.toggle('hov', t > 0);
+    el.querySelector('.ring').style.setProperty('--p', t > 0 ? t/DWELL : 0);
+  });
+}
+
+// ================= Foto =================
+let count = 0, raise = 0;
+function startCount(){ if (count <= 0 && !document.querySelector('.modal.on')) count = 3; }
+function takePhoto(){
+  const pr = renderer.getPixelRatio(), c = mk(Math.round(W*pr), Math.round(H*pr)), x = c.getContext('2d');
+  x.save(); x.translate(c.width,0); x.scale(-1,1);
+  x.drawImage(video, fit.ox*pr, fit.oy*pr, fit.dw*pr, fit.dh*pr); x.restore();
+  x.drawImage(cv, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/png');
+  $('shot').src = url; $('dl').href = url; $('mShot').classList.add('on');
+  const f = $('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 60);
+}
+
+// ================= Loops =================
+async function poseLoop(){
+  for (;;){
+    if (video.readyState >= 2){ try { await pose.send({image:video}); } catch(e){ console.error(e); } }
+    await new Promise(r => setTimeout(r,0));
+  }
+}
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now; T += dt;
+  computeFit();
+  const fresh = lm && wl && now - lastSeen < 500;
+  const F = fresh ? frameBody(dt) : null;
+  const it = ITEMS[current];
+  if (F){
+    const top = add(F.sm, mul(F.spine, -F.w*.06));
+    const ph = updatePhysics(F, it, dt, top);
+    updateTorso(F, it, ph, top);
+    updateSleeve(sleeves[0], 1, F, it);
+    updateSleeve(sleeves[1], -1, F, it);
+    torso.visible = sleeves[0].visible = sleeves[1].visible = true;
+    $('hint').textContent = 'Gire o corpo · Passe a mão numa peça · Duas mãos para cima tiram foto';
+  } else {
+    torso.visible = sleeves[0].visible = sleeves[1].visible = false; phys.pos = null;
+    $('hint').textContent = 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
+  }
+  renderer.render(scene, cam);
+  handHover(dt);
+
+  if (fresh && vis(15) && vis(16) && lm[15].y < lm[0].y && lm[16].y < lm[0].y){ raise += dt; if (raise > 1){ raise = 0; startCount(); } } else raise = 0;
+  const ce = $('count');
+  if (count > 0){
+    count -= dt; ce.style.display = 'grid'; ce.textContent = Math.ceil(Math.max(count,.01));
+    if (count <= 0){ ce.style.display = 'none'; takePhoto(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+$('start').addEventListener('click', async () => {
+  const st = $('status'); st.textContent = 'Abrindo câmera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}, audio:false});
+    video.srcObject = stream; await video.play();
+    st.textContent = 'Carregando rastreamento 3D… (a primeira vez demora alguns segundos)';
+    await pose.initialize();
+    $('intro').style.display = 'none';
+    poseLoop(); requestAnimationFrame(frame);
+  } catch(e){
+    console.error(e);
+    st.textContent = 'Não consegui abrir a câmera: ' + (e.message||e) + '. Abra pelo link HTTPS e permita a câmera.';
+  }
+});
+}
+</script>
+</body>
+</html>
