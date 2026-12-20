@@ -1,5 +1,6 @@
 // Cardápio de demonstração. Para cada prato: um modelo 3D (.glb) e uma foto (.jpg) em modelos/.
 // O "id" vira o link do QR Code: .../cardapio-3d/?prato=ID
+// Os modelos estão em metros (tamanho real). "escala" (opcional) reduz um prato muito grande na RA do cartaz.
 const RESTAURANTE = {
   nome: 'Café Demonstração',
   frase: 'Veja cada prato em 3D e coloque na sua mesa antes de pedir.',
@@ -20,5 +21,5 @@ const PRATOS = [
     modelo:'modelos/hamburger_buns.glb', foto:'modelos/hamburger_buns.jpg' },
   { id:'cha-da-casa', cat:'Bebidas', nome:'Chá da casa', preco:'R$ 12,00',
     desc:'Servido no bule, com xícaras de porcelana para duas pessoas.',
-    modelo:'modelos/tea_set_01.glb', foto:'modelos/tea_set_01.jpg' },
+    modelo:'modelos/tea_set_01.glb', foto:'modelos/tea_set_01.jpg', escala:.45 }, // o jogo completo tem 92 cm: na RA do cartaz aparece reduzido
 ];

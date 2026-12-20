@@ -76,11 +76,19 @@ import { MindARThree } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/min
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q = new URLSearchParams(location.search);
 
-// ---- lista de pratos (escolher qual ver) ----
-let sel = Math.max(0, PRATOS.findIndex(p => p.id === new URLSearchParams(location.search).get('prato')));
+// ---- tamanho real ----
+// Na RA, a largura do cartaz vale 1 unidade. Sabendo a largura impressa, o prato aparece em tamanho real.
+const CARTAZ_M = parseFloat(Q.get('largura')) || 0.21;   // A4 = 0,21 m (use ?largura=0.297 para A3)
+const UN_POR_M = 1 / CARTAZ_M;
+const CENTRO = new THREE.Vector3(0, 0.0812, 0);           // centro do círculo "Mire aqui", em unidades do cartaz
+const R_CIRC = 0.2333;
+
+// ---- lista de pratos ----
+let sel = Math.max(0, PRATOS.findIndex(p => p.id === Q.get('prato')));
 $('rail').innerHTML = PRATOS.map((p,i) => `<button class="pick" data-i="${i}" aria-label="${esc(p.nome)}"><img src="${esc(p.foto)}" alt="">${esc(p.nome)}</button>`).join('');
-$('rail').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) choose(+b.dataset.i, true); });
+$('rail').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) choose(+b.dataset.i); });
 function updateInfo(){
   const p = PRATOS[sel];
   $('pNome').textContent = p.nome; $('pPreco').textContent = p.preco;
@@ -89,72 +97,129 @@ function updateInfo(){
 }
 updateInfo();
 
-// ---- cena AR ----
-let mind, renderer, scene, camera;
-const stage = new THREE.Group();     // fica deitado sobre o círculo "Mire aqui" do cartaz
-stage.rotation.x = Math.PI/3;        // prato "sai" do cartaz inclinado, visto em 3/4 (cartaz na parede ou em pé na mesa)
-stage.position.set(0, 0.0812, 0);     // centro do círculo, em unidades do cartaz
+// ---- cena ----
+let mind, renderer, scene, camera, anchor;
+const stage = new THREE.Group();   // prato em pé (segundo a gravidade), apoiado no cartaz
 const spin = new THREE.Group(); stage.add(spin);
 const loader = new GLTFLoader(), cache = {};
-let shown = null, pop = 0, tracking = -1, userPicked = false;
+let shown = null, pop = 1, tracking = false, placed = false;
 
-// sombra suave embaixo do prato
+// sombra de contato embaixo do prato
 const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  const g = x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  const g = x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(0,0,0,.6)'); g.addColorStop(.55,'rgba(0,0,0,.25)'); g.addColorStop(1,'rgba(0,0,0,0)');
   x.fillStyle = g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
-const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
-shadow.rotation.x = -Math.PI/2; shadow.position.y = .002; shadow.material.opacity = .6; stage.add(shadow);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false, opacity:.7}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .003; stage.add(shadow);
 
 async function getModel(i){
   if (!cache[i]) cache[i] = loader.loadAsync(PRATOS[i].modelo).then(g => {
-    const m = g.scene; const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const m = g.scene;
+    m.traverse(o => { if (o.isMesh && o.material){ o.material.envMapIntensity = 1; } });
+    const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const holder = new THREE.Group(); holder.add(m);
-    const s = 0.411 / Math.max(size.x, size.z, size.y*.9);   // cabe no círculo "Mire aqui" do cartaz (largura do cartaz = 1)
-    m.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar(s);
-    holder.userData.foot = Math.max(size.x, size.z) * s;
+    m.position.set(-c.x, -box.min.y, -c.z);                 // base do prato no chão, centralizado
+    const s = UN_POR_M * (PRATOS[i].escala || 1);          // metros -> unidades do cartaz (tamanho real)
+    holder.scale.setScalar(s);
+    holder.userData.w = size.x * s; holder.userData.d = size.z * s;
     return holder;
   });
   return cache[i];
 }
-async function choose(i, byUser){
-  sel = i; userPicked = !!byUser; updateInfo();
+async function choose(i){
+  sel = i; updateInfo();
   const h = await getModel(i); if (sel !== i) return;
   if (shown) spin.remove(shown);
-  shown = h; spin.add(h); pop = 0;
-  shadow.scale.setScalar(h.userData.foot * 1.25);
+  shown = h; spin.add(h); spin.rotation.y = 0; pop = 0;
+  shadow.scale.set(h.userData.w * 1.15, h.userData.d * 1.15 + .02, 1);
 }
 
-// arrastar para girar o prato
+// ---- girar só com o dedo ----
 let drag = null;
 addEventListener('pointerdown', e => { if (!e.target.closest('.bottom,.top,#start')) drag = e.clientX; });
-addEventListener('pointermove', e => { if (drag !== null){ spin.rotation.y += (e.clientX - drag) * .012; drag = e.clientX; } });
+addEventListener('pointermove', e => { if (drag !== null){ spin.rotation.y += (e.clientX - drag) * .01; drag = e.clientX; } });
 addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
+
+// ---- gravidade (para o prato ficar em pé com o cartaz na mesa ou na parede) ----
+const D2R = Math.PI/180; let upCam = null;
+function onOri(e){
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta*D2R, g = e.gamma*D2R;
+  const v = new THREE.Vector3(-Math.cos(b)*Math.sin(g), Math.sin(b), Math.cos(b)*Math.cos(g));
+  const ang = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D2R;
+  v.applyAxisAngle(new THREE.Vector3(0,0,1), -ang).normalize();
+  upCam = upCam ? upCam.lerp(v, .15).normalize() : v;
+}
+
+// posiciona o prato: "em pé" segundo a gravidade, à frente do cartaz e preso a ele
+const _qA = new THREE.Quaternion(), _m = new THREE.Matrix4(), N = new THREE.Vector3(0,0,1);
+const tgtQ = new THREE.Quaternion(), tgtP = new THREE.Vector3();
+function place(){
+  anchor.group.updateMatrixWorld(true);
+  let up;
+  if (upCam){ up = upCam.clone().applyQuaternion(anchor.group.getWorldQuaternion(_qA).invert()); }
+  else up = new THREE.Vector3(0, .5, .866);                          // sem sensor: inclinação fixa de 60°
+  up.normalize();
+  const nPerp = N.clone().sub(up.clone().multiplyScalar(N.dot(up)));  // "para fora do cartaz", na horizontal
+  const upIn = up.clone().sub(N.clone().multiplyScalar(up.dot(N)));   // "para cima" ao longo do cartaz
+  let fwd = nPerp.length() > .3 ? nPerp.clone().normalize()
+          : new THREE.Vector3(0,-1,0).sub(up.clone().multiplyScalar(-up.y)).normalize(); // cartaz deitado: frente para a borda de baixo
+  const x = new THREE.Vector3().crossVectors(up, fwd).normalize(); fwd = new THREE.Vector3().crossVectors(x, up);
+  tgtQ.setFromRotationMatrix(_m.makeBasis(x, up, fwd));
+  // base: parte de baixo do círculo quando o cartaz está em pé; colado no cartaz (o papel é só imagem, não esconde o prato)
+  const k = nPerp.length();
+  tgtP.copy(CENTRO).sub(upIn.clone().multiplyScalar(R_CIRC * .6)).add(nPerp.clone().normalize().multiplyScalar(k > .05 ? .04 : 0));
+  if (!placed){ stage.quaternion.copy(tgtQ); stage.position.copy(tgtP); placed = true; }
+  else { stage.quaternion.slerp(tgtQ, .2); stage.position.lerp(tgtP, .2); }
+}
+
+// ---- luz adaptada ao ambiente da câmera ----
+const probe = document.createElement('canvas'); probe.width = probe.height = 16;
+const pctx = probe.getContext('2d', {willReadFrequently:true});
+let hemi, sun, lightL = .5; const lightC = new THREE.Color(1,1,1);
+function adaptLight(video){
+  try {
+    pctx.drawImage(video, 0, 0, 16, 16);
+    const d = pctx.getImageData(0,0,16,16).data; let r=0,g=0,b=0;
+    for (let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; }
+    const n = d.length/4; r/=n*255; g/=n*255; b/=n*255;
+    lightL += (.2126*r + .7152*g + .0722*b - lightL) * .2;
+    const mx = Math.max(r,g,b,.01); lightC.lerp(new THREE.Color(r/mx, g/mx, b/mx).lerp(new THREE.Color(1,1,1), .6), .2);
+    renderer.toneMappingExposure = THREE.MathUtils.clamp(.6 + lightL*1.1, .7, 1.35);
+    hemi.color.copy(lightC); sun.color.copy(lightC);
+  } catch(e){}
+}
 
 async function start(){
   $('go').disabled = true; $('err').textContent = 'Abrindo câmera e carregando o reconhecimento…';
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch(e){}
+  addEventListener('deviceorientation', onOri);
   mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'banner.mind', maxTrack: 1,
-    uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: .0001, filterBeta: .001 });
+    uiLoading: 'no', uiScanning: 'no', uiError: 'no',
+    filterMinCF: .0001, filterBeta: .001,      // suaviza o tremor
+    missTolerance: 12, warmupTolerance: 3 });  // não some à toa quando a câmera treme
   ({renderer, scene, camera} = mind);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4d, 1.1));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(.3, .5, 1); scene.add(sun);
+  hemi = new THREE.HemisphereLight(0xffffff, 0x6b5a4d, .9); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(.3, .6, 1); scene.add(sun);
 
-  const a = mind.addAnchor(0);      // um único alvo: o cartaz
-  a.group.add(stage);
-  a.onTargetFound = () => { tracking = 0; pop = 0; $('hint').textContent = 'Escolha o prato na lista · arraste para girar'; };
-  a.onTargetLost = () => { tracking = -1; $('hint').textContent = 'Mire no cartaz do restaurante'; };
-  choose(sel, false); // já carrega o prato escolhido
+  anchor = mind.addAnchor(0);      // um único alvo: o cartaz
+  anchor.group.add(stage);
+  anchor.onTargetFound = () => { tracking = true; $('hint').textContent = 'Escolha o prato na lista · arraste para girar'; };
+  anchor.onTargetLost = () => { tracking = false; placed = false; $('hint').textContent = 'Mire no cartaz do restaurante'; };
+  choose(sel);
 
   try { await mind.start(); }
   catch(e){ console.error(e); $('go').disabled = false; $('err').textContent = 'Não consegui abrir a câmera. Permita o acesso à câmera para este site e tente de novo.'; return; }
   $('start').style.display = 'none';
-  const clock = new THREE.Clock();
+  const video = $('ar').querySelector('video');
+  const clock = new THREE.Clock(); let f = 0;
   renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
-    if (shown && pop < 1){ pop = Math.min(1, pop + dt*2.5); const k = 1 - Math.pow(1-pop, 3); spin.scale.setScalar(.2 + .8*k); spin.position.z = 0; spin.position.y = (1-k)*.15; }
-    if (drag === null && tracking >= 0) spin.rotation.y += dt*.25;
+    const dt = clock.getDelta(); f++;
+    if (tracking) place();
+    if (pop < 1){ pop = Math.min(1, pop + dt*3); const k = 1 - Math.pow(1-pop, 3); spin.scale.setScalar(.6 + .4*k); spin.position.y = (1-k)*.08; }
+    if (video && f % 10 === 0) adaptLight(video);
     renderer.render(scene, camera);
   });
 }
