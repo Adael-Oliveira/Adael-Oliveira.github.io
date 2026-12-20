@@ -45,7 +45,7 @@
 <div id="intro">
   <div>
     <h1>Provador virtual 3D</h1>
-    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Mexa os braços e gire o corpo: a roupa 3D acompanha. Passe a mão sobre uma peça para vestir. Levante as duas mãos para tirar foto.</p>
+    <p>Fique de frente para a câmera, a uns 2 metros, com o tronco todo aparecendo. Mexa os braços e gire o corpo: a roupa 3D acompanha. Passe a mão sobre uma peça para vestir. Para tirar foto, segure as duas mãos bem acima da cabeça por 2 segundos ou toque em FOTO.</p>
     <button id="start">Ligar câmera</button>
     <div id="status">Carregando peças 3D…</div>
   </div>
@@ -254,12 +254,16 @@ addEventListener('keydown', e => {
 });
 select(0);
 
-const dwell = new Map(), DWELL = 900;
+const dwell = new Map(), DWELL = 1300;
 function handHover(dt){
   const hands = [];
-  if (lm && performance.now()-lastSeen < 500) for (const i of [19,20]) if (vis(i)) hands.push({x:sx(i), y:sy(i)});
+  // só conta a mão levantada de propósito (punho acima do cotovelo), não o braço solto ao lado do corpo
+  if (lm && performance.now()-lastSeen < 500)
+    for (const [f,w,e] of [[19,15,13],[20,16,14]])
+      if ((lm[f].visibility??1) > .7 && vis(e) && lm[w].y < lm[e].y - .02) hands.push({x:sx(f), y:sy(f)});
   [$('h0'),$('h1')].forEach((h,i) => { const p = hands[i]; h.style.display = p ? 'block' : 'none'; if (p){ h.style.left=p.x+'px'; h.style.top=p.y+'px'; } });
   list.querySelectorAll('.it').forEach(el => {
+    if (el.dataset.act === 'shot') return; // foto só por toque/clique ou pelo gesto
     const r = el.getBoundingClientRect();
     const over = hands.some(p => p.x > r.left-12 && p.x < r.right+12 && p.y > r.top-12 && p.y < r.bottom+12);
     let t = over ? (dwell.get(el)||0) + dt*1000 : 0;
@@ -271,8 +275,14 @@ function handHover(dt){
 }
 
 // ================= Foto =================
-let count = 0, raise = 0;
-function startCount(){ if (count <= 0 && !$('mShot').classList.contains('on')) count = 3; }
+let count = 0, raise = 0, cooldown = 0;
+const RAISE_HOLD = 2; // segundos com as duas mãos bem acima da cabeça
+function startCount(){ if (count <= 0 && cooldown <= 0 && !$('mShot').classList.contains('on')) count = 3; }
+function handsUp(){
+  if (![0,11,12,15,16].every(i => (lm[i].visibility??1) > .75)) return false;
+  const top = lm[0].y - .6*((lm[11].y + lm[12].y)/2 - lm[0].y); // bem acima dos olhos
+  return lm[15].y < top && lm[16].y < top;
+}
 function takePhoto(){
   const pr = renderer.getPixelRatio(), c = document.createElement('canvas');
   c.width = Math.round(W*pr); c.height = Math.round(H*pr);
@@ -284,7 +294,7 @@ function takePhoto(){
   $('shot').src = url; $('dl').href = url; $('mShot').classList.add('on');
   const f = $('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 60);
 }
-$('close').addEventListener('click', () => $('mShot').classList.remove('on'));
+$('close').addEventListener('click', () => { $('mShot').classList.remove('on'); cooldown = 5; raise = 0; });
 
 // ================= Loops =================
 async function poseLoop(){
@@ -301,15 +311,20 @@ function frame(now){
   ITEMS.forEach((it,i) => { if (it.root) it.root.visible = fresh && i === current; });
   headOcc.visible = neckOcc.visible = !!fresh;
   if (fresh && ITEMS[current].root) poseGarment(ITEMS[current]);
-  $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Duas mãos para cima tiram foto'
+  $('hint').textContent = fresh ? 'Mexa os braços e gire · Passe a mão numa peça · Mãos bem acima da cabeça por 2 s tiram foto'
                                 : 'Fique de frente, a uns 2 metros, com o tronco aparecendo';
   renderer.render(scene, cam);
   handHover(dt);
-  if (fresh && vis(15) && vis(16) && lm[15].y < lm[0].y && lm[16].y < lm[0].y){ raise += dt; if (raise > 1){ raise = 0; startCount(); } } else raise = 0;
+  if (cooldown > 0) cooldown -= dt;
+  if (fresh && count <= 0 && cooldown <= 0 && !$('mShot').classList.contains('on') && handsUp()){
+    raise += dt;
+    $('hint').textContent = `Segure as mãos para cima… ${Math.min(100, Math.round(raise/RAISE_HOLD*100))}%`;
+    if (raise >= RAISE_HOLD){ raise = 0; startCount(); }
+  } else raise = Math.max(0, raise - dt*2);
   const ce = $('count');
   if (count > 0){
     count -= dt; ce.style.display = 'grid'; ce.textContent = Math.ceil(Math.max(count,.01));
-    if (count <= 0){ ce.style.display = 'none'; takePhoto(); }
+    if (count <= 0){ ce.style.display = 'none'; takePhoto(); cooldown = 5; }
   }
   requestAnimationFrame(frame);
 }
