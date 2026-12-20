@@ -3,26 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cartaz do Cardápio 3D</title>
+<title>Cartazes do Cardápio 3D</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;min-width:0}
   body{margin:0;font:16px/1.5 Outfit,system-ui,sans-serif;color:#2a1a12;background:#e9dfd4}
-  .tools{max-width:980px;margin:0 auto;padding:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .tools p{margin:0;flex:1 1 320px;color:#6d564a}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:32px;line-height:1.1;margin:6px 0 6px}
+  .intro{color:#6d564a;margin:0 0 16px;max-width:760px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{font:inherit;font-weight:700;border:1.5px solid #d6c5b5;background:#fff;color:#2a1a12;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+  .tabs button[aria-selected=true]{background:#2a1a12;color:#fff;border-color:#2a1a12}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .bar p{margin:0;flex:1 1 300px;color:#6d564a}
   .btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;background:#e4572e;color:#fff;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
   .btn.sec{background:#fff;color:#2a1a12;border:1.5px solid #d6c5b5}
-  img{display:block;margin:0 auto 30px;max-width:min(94vw,700px);height:auto;box-shadow:0 12px 40px rgba(0,0,0,.18)}
-  @media print{.tools{display:none}body{background:#fff}img{max-width:100%;max-height:100vh;box-shadow:none;margin:0 auto}@page{size:A4;margin:0}}
+  #img{display:block;margin:0 auto;max-width:100%;max-height:78vh;height:auto;box-shadow:0 12px 40px rgba(0,0,0,.18);background:#fff}
+  @media print{.wrap>*:not(#img){display:none!important}body{background:#fff}.wrap{padding:0;max-width:none}#img{max-width:100%;max-height:100vh;box-shadow:none}}
 </style>
+<style id="pg">@page{size:A4 portrait;margin:0}</style>
 </head>
 <body>
-<div class="tools">
-  <p>Imprima em <b>A4</b> colorido, em papel fosco: os pratos aparecem em tamanho real calculado para o A4. Coloque na mesa ou na parede. Para testar sem imprimir, deixe este cartaz aberto na tela (o tamanho real só vale no papel A4).</p>
-  <button class="btn" onclick="window.print()">Imprimir</button>
-  <a class="btn sec" href="cartaz-cardapio-3d.png" download>Baixar PNG</a>
-  <a class="btn sec" href="./">Voltar</a>
+<div class="wrap">
+  <a href="./" style="color:#2a1a12">← Cardápio 3D</a>
+  <h1>Cartazes para imprimir</h1>
+  <p class="intro">Imprima colorido, em <b>papel fosco</b> (brilho atrapalha o reconhecimento), no tamanho indicado: o QR Code de cada cartaz já informa o tamanho do papel, para o prato aparecer em tamanho real. Para testar sem imprimir, abra o cartaz nesta tela e mire o celular nele.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="bar">
+    <p id="info"></p>
+    <button class="btn" onclick="window.print()">Imprimir</button>
+    <a class="btn sec" id="dl" download>Baixar PNG (alta resolução)</a>
+  </div>
+  <img id="img" alt="">
 </div>
-<img src="cartaz-cardapio-3d.jpg" alt="Cartaz: aponte a câmera e veja nossos pratos em 3D, com QR Code" width="1200" height="1697">
+<script>
+{
+const C = [
+  {id:'a4-vertical',   nome:'A4 vertical',   tela:'cartaz-a4-vertical.jpg',      arq:'cartaz-a4-vertical.png',   page:'A4 portrait',  info:'21 × 29,7 cm · para mesa ou parede'},
+  {id:'a4-horizontal', nome:'A4 horizontal', tela:'cartaz-a4-horizontal-tela.jpg', arq:'cartaz-a4-horizontal.png', page:'A4 landscape', info:'29,7 × 21 cm · 3513 × 2484 px (300 dpi)'},
+  {id:'a3-horizontal', nome:'A3 horizontal', tela:'cartaz-a3-horizontal-tela.jpg', arq:'cartaz-a3-horizontal.png', page:'A3 landscape', info:'42 × 29,7 cm · 4972 × 3516 px (300 dpi)'},
+];
+const tabs = document.getElementById('tabs');
+tabs.innerHTML = C.map(c => `<button role="tab" data-id="${c.id}">${c.nome}</button>`).join('');
+function show(id){
+  const c = C.find(x => x.id === id) || C[0];
+  document.getElementById('img').src = c.tela; document.getElementById('img').alt = 'Cartaz ' + c.nome;
+  document.getElementById('dl').href = c.arq; document.getElementById('info').textContent = c.nome + ' · ' + c.info;
+  document.getElementById('pg').textContent = '@page{size:' + c.page + ';margin:0}';
+  tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === c.id));
+  if (location.hash.slice(1) !== c.id) history.replaceState(null, '', '#' + c.id);
+}
+tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.id); });
+show(location.hash.slice(1) || 'a4-vertical');
+}
+</script>
 </body>
 </html>
