@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartaz do Cardápio 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font:16px/1.5 Outfit,system-ui,sans-serif;color:#2a1a12;background:#e9dfd4}
+  .tools{max-width:980px;margin:0 auto;padding:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tools p{margin:0;flex:1 1 320px;color:#6d564a}
+  .btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;background:#e4572e;color:#fff;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+  .btn.sec{background:#fff;color:#2a1a12;border:1.5px solid #d6c5b5}
+  img{display:block;margin:0 auto 30px;max-width:min(94vw,700px);height:auto;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  @media print{.tools{display:none}body{background:#fff}img{max-width:100%;max-height:100vh;box-shadow:none;margin:0 auto}@page{size:A4;margin:0}}
+</style>
+</head>
+<body>
+<div class="tools">
+  <p>Imprima em A4 colorido, em papel fosco, e coloque na mesa ou na parede. Para testar sem imprimir, deixe este cartaz aberto na tela e mire o celular nele.</p>
+  <button class="btn" onclick="window.print()">Imprimir</button>
+  <a class="btn sec" href="cartaz-cardapio-3d.png" download>Baixar PNG</a>
+  <a class="btn sec" href="./">Voltar</a>
+</div>
+<img src="cartaz-cardapio-3d.jpg" alt="Cartaz: aponte a câmera e veja nossos pratos em 3D, com QR Code" width="1200" height="1697">
+</body>
+</html>

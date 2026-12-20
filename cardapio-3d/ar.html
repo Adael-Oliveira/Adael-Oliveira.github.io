@@ -46,7 +46,7 @@
 
 <div class="top">
   <a class="icon" href="./" aria-label="Voltar ao cardápio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></a>
-  <div id="hint">Aponte para a foto de um prato no cardápio</div>
+  <div id="hint">Mire no cartaz do restaurante</div>
 </div>
 
 <div class="bottom">
@@ -59,11 +59,11 @@
 
 <div id="start">
   <div>
-    <h1>Aponte para o cardápio</h1>
-    <p>Aponte a câmera para a foto de um prato no cardápio impresso: ele aparece em 3D em cima da foto. Arraste para girar e escolha outros pratos na lista.</p>
+    <h1>Veja os pratos em 3D</h1>
+    <p>Toque em "Abrir câmera" e mire no cartaz do restaurante: o prato aparece em 3D em cima dele. Escolha os pratos na lista e arraste para girar.</p>
     <button class="btn" id="go">Abrir câmera</button>
     <div id="err"></div>
-    <small>Sem cardápio impresso? Abra o <a href="cardapio-impresso.html">cardápio para imprimir</a> na tela do computador e aponte o celular para ela.</small>
+    <small>Sem o cartaz por perto? Abra o <a href="cartaz.html">cartaz</a> na tela do computador e mire o celular nele.</small>
   </div>
 </div>
 
@@ -78,7 +78,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---- lista de pratos (escolher qual ver) ----
-let sel = 0;
+let sel = Math.max(0, PRATOS.findIndex(p => p.id === new URLSearchParams(location.search).get('prato')));
 $('rail').innerHTML = PRATOS.map((p,i) => `<button class="pick" data-i="${i}" aria-label="${esc(p.nome)}"><img src="${esc(p.foto)}" alt="">${esc(p.nome)}</button>`).join('');
 $('rail').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) choose(+b.dataset.i, true); });
 function updateInfo(){
@@ -91,8 +91,9 @@ updateInfo();
 
 // ---- cena AR ----
 let mind, renderer, scene, camera;
-const stage = new THREE.Group();     // fica deitado sobre a foto do cardápio
-stage.rotation.x = Math.PI/2;        // eixo "para cima" do prato sai do papel em direção à câmera
+const stage = new THREE.Group();     // fica deitado sobre o círculo "Mire aqui" do cartaz
+stage.rotation.x = Math.PI/3;        // prato "sai" do cartaz inclinado, visto em 3/4 (cartaz na parede ou em pé na mesa)
+stage.position.set(0, 0.0812, 0);     // centro do círculo, em unidades do cartaz
 const spin = new THREE.Group(); stage.add(spin);
 const loader = new GLTFLoader(), cache = {};
 let shown = null, pop = 0, tracking = -1, userPicked = false;
@@ -102,13 +103,13 @@ const shadowTex = (() => { const c = document.createElement('canvas'); c.width =
   const g = x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,0)');
   x.fillStyle = g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
-shadow.rotation.x = -Math.PI/2; shadow.position.y = .002; stage.add(shadow);
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .002; shadow.material.opacity = .6; stage.add(shadow);
 
 async function getModel(i){
   if (!cache[i]) cache[i] = loader.loadAsync(PRATOS[i].modelo).then(g => {
     const m = g.scene; const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const holder = new THREE.Group(); holder.add(m);
-    const s = .66 / Math.max(size.x, size.z, size.y*.9);   // cabe na foto (a foto tem largura 1)
+    const s = 0.411 / Math.max(size.x, size.z, size.y*.9);   // cabe no círculo "Mire aqui" do cartaz (largura do cartaz = 1)
     m.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar(s);
     holder.userData.foot = Math.max(size.x, size.z) * s;
     return holder;
@@ -131,7 +132,7 @@ addEventListener('pointerup', () => drag = null); addEventListener('pointercance
 
 async function start(){
   $('go').disabled = true; $('err').textContent = 'Abrindo câmera e carregando o reconhecimento…';
-  mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'targets.mind', maxTrack: 1,
+  mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'banner.mind', maxTrack: 1,
     uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: .0001, filterBeta: .001 });
   ({renderer, scene, camera} = mind);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -140,18 +141,11 @@ async function start(){
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4d, 1.1));
   const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(.3, .5, 1); scene.add(sun);
 
-  PRATOS.forEach((p, i) => {
-    const a = mind.addAnchor(i);
-    a.onTargetFound = () => {
-      tracking = i; a.group.add(stage);
-      if (!userPicked || !shown) choose(i, false); else pop = 0;
-      $('hint').textContent = 'Arraste para girar · escolha outro prato na lista';
-    };
-    a.onTargetLost = () => {
-      if (tracking === i){ tracking = -1; $('hint').textContent = 'Aponte para a foto de um prato no cardápio'; userPicked = false; }
-    };
-  });
-  getModel(0); // já começa a baixar
+  const a = mind.addAnchor(0);      // um único alvo: o cartaz
+  a.group.add(stage);
+  a.onTargetFound = () => { tracking = 0; pop = 0; $('hint').textContent = 'Escolha o prato na lista · arraste para girar'; };
+  a.onTargetLost = () => { tracking = -1; $('hint').textContent = 'Mire no cartaz do restaurante'; };
+  choose(sel, false); // já carrega o prato escolhido
 
   try { await mind.start(); }
   catch(e){ console.error(e); $('go').disabled = false; $('err').textContent = 'Não consegui abrir a câmera. Permita o acesso à câmera para este site e tente de novo.'; return; }
