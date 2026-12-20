@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardápio impresso · Cardápio 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font:16px/1.45 Outfit,system-ui,sans-serif;color:#2a1a12;background:#efe6dc}
+  .tools{max-width:900px;margin:0 auto;padding:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tools p{margin:0;flex:1 1 300px;color:#6d564a}
+  button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;background:#e4572e;color:#fff;cursor:pointer;min-height:44px}
+  .page{max-width:900px;margin:0 auto 30px;background:#fffaf3;padding:40px 44px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+  header{text-align:center;border-bottom:2px solid #2a1a12;padding-bottom:14px;margin-bottom:18px}
+  header h1{font-size:40px;line-height:1.05;margin:0 0 4px;font-weight:800}
+  header p{margin:0;color:#6d564a}
+  .ar{display:inline-block;margin-top:10px;background:#2a1a12;color:#fff;border-radius:999px;padding:4px 14px;font-weight:600;font-size:14px}
+  h2{font-size:22px;margin:22px 0 10px;text-transform:none;border-bottom:1px solid #d9c8b8;padding-bottom:4px}
+  .item{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:center;margin:0 0 16px;break-inside:avoid}
+  .item img{width:260px;height:195px;object-fit:cover;border-radius:6px;display:block}
+  .item h3{margin:0;font-size:21px;line-height:1.2;display:flex;justify-content:space-between;gap:10px}
+  .item h3 span{white-space:nowrap;color:#e4572e}
+  .item p{margin:4px 0 0;color:#6d564a}
+  .item small{display:block;margin-top:6px;color:#9a8273}
+  @media(max-width:620px){.page{padding:22px 18px}.item{grid-template-columns:1fr}.item img{width:100%;height:auto;aspect-ratio:4/3}}
+  @media print{body{background:#fff}.tools{display:none}.page{box-shadow:none;margin:0;max-width:none;padding:10mm}.item{grid-template-columns:70mm 1fr}.item img{width:70mm;height:52.5mm}}
+</style>
+</head>
+<body>
+<div class="tools">
+  <p>Este é o cardápio físico da demonstração. Imprima (de preferência colorido, papel fosco) ou deixe aberto nesta tela e aponte o celular com a página <b>Apontar para o cardápio</b>.</p>
+  <button onclick="window.print()">Imprimir</button>
+</div>
+<div class="page">
+  <header>
+    <h1 id="nome"></h1>
+    <p id="frase"></p>
+    <span class="ar">Aponte o celular para a foto e veja o prato em 3D</span>
+  </header>
+  <div id="menu"></div>
+</div>
+<script src="pratos.js"></script>
+<script>
+{
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('nome').textContent = RESTAURANTE.nome;
+document.getElementById('frase').textContent = location.host + location.pathname.replace(/cardapio-impresso\.html$/, '') + 'ar.html';
+const cats = [...new Set(PRATOS.map(p => p.cat))];
+document.getElementById('menu').innerHTML = cats.map(c => `<h2>${esc(c)}</h2>` + PRATOS.filter(p => p.cat === c).map(p => `
+  <div class="item"><img src="${esc(p.foto)}" alt="${esc(p.nome)}">
+    <div><h3>${esc(p.nome)} <span>${esc(p.preco)}</span></h3><p>${esc(p.desc)}</p><small>Veja em 3D: aponte para a foto</small></div></div>`).join('')).join('');
+}
+</script>
+</body>
+</html>

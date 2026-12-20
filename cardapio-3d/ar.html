@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cardápio 3D · Aponte para o cardápio</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#e4572e;--ink:#2a1a12;--panel:rgba(30,18,12,.78)}
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.4 Outfit,system-ui,sans-serif;overflow:hidden}
+  #ar{position:fixed;inset:0}
+  button,a.btn{font:inherit;cursor:pointer;border:0}
+  .top{position:fixed;left:0;right:0;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+  .icon{width:44px;height:44px;border-radius:50%;background:var(--panel);display:grid;place-items:center;color:#fff;text-decoration:none;flex:none}
+  .icon svg{width:20px;height:20px}
+  #hint{flex:1;background:var(--panel);padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;text-align:center}
+  .bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.65) 35%)}
+  .info{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 16px 8px}
+  .info b{font-size:19px;line-height:1.2}
+  .info span{font-weight:800;color:#ffb38f;white-space:nowrap}
+  .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 8px;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .pick{flex:none;width:74px;scroll-snap-align:center;background:none;color:#fff;padding:0;text-align:center;font-size:12px;line-height:1.15}
+  .pick img{width:74px;height:74px;border-radius:16px;object-fit:cover;display:block;border:3px solid rgba(255,255,255,.35);margin-bottom:4px}
+  .pick.sel img{border-color:var(--accent);box-shadow:0 0 0 3px rgba(228,87,46,.4)}
+  .acts{display:flex;gap:8px;padding:2px 16px 0;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;font-weight:700;border-radius:999px;padding:10px 16px;min-height:44px;text-decoration:none;white-space:nowrap}
+  .btn.sec{background:var(--panel)}
+  #start{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#4a2f22,#140c08 70%);padding:24px;text-align:center}
+  #start h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0 0 10px}
+  #start p{color:#f3d9c8;max-width:440px;margin:0 auto 20px}
+  #start small{display:block;margin-top:16px;color:#c9ab98}
+  #start small a{color:#fff}
+  #err{color:#ffb38f;margin-top:12px;min-height:1.4em}
+  /* esconde a moldura padrão da biblioteca: usamos a nossa dica */
+  .mindar-ui-overlay.mindar-ui-scanning{display:none!important}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="ar"></div>
+
+<div class="top">
+  <a class="icon" href="./" aria-label="Voltar ao cardápio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div id="hint">Aponte para a foto de um prato no cardápio</div>
+</div>
+
+<div class="bottom">
+  <div class="info"><b id="pNome"></b><span id="pPreco"></span></div>
+  <div class="rail" id="rail"></div>
+  <div class="acts">
+    <a class="btn" id="mesa" href="./"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver na mesa em tamanho real</a>
+  </div>
+</div>
+
+<div id="start">
+  <div>
+    <h1>Aponte para o cardápio</h1>
+    <p>Aponte a câmera para a foto de um prato no cardápio impresso: ele aparece em 3D em cima da foto. Arraste para girar e escolha outros pratos na lista.</p>
+    <button class="btn" id="go">Abrir câmera</button>
+    <div id="err"></div>
+    <small>Sem cardápio impresso? Abra o <a href="cardapio-impresso.html">cardápio para imprimir</a> na tela do computador e aponte o celular para ela.</small>
+  </div>
+</div>
+
+<script src="pratos.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MindARThree } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js';
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- lista de pratos (escolher qual ver) ----
+let sel = 0;
+$('rail').innerHTML = PRATOS.map((p,i) => `<button class="pick" data-i="${i}" aria-label="${esc(p.nome)}"><img src="${esc(p.foto)}" alt="">${esc(p.nome)}</button>`).join('');
+$('rail').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) choose(+b.dataset.i, true); });
+function updateInfo(){
+  const p = PRATOS[sel];
+  $('pNome').textContent = p.nome; $('pPreco').textContent = p.preco;
+  $('mesa').href = './?prato=' + encodeURIComponent(p.id);
+  document.querySelectorAll('.pick').forEach(b => b.classList.toggle('sel', +b.dataset.i === sel));
+}
+updateInfo();
+
+// ---- cena AR ----
+let mind, renderer, scene, camera;
+const stage = new THREE.Group();     // fica deitado sobre a foto do cardápio
+stage.rotation.x = Math.PI/2;        // eixo "para cima" do prato sai do papel em direção à câmera
+const spin = new THREE.Group(); stage.add(spin);
+const loader = new GLTFLoader(), cache = {};
+let shown = null, pop = 0, tracking = -1, userPicked = false;
+
+// sombra suave embaixo do prato
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = .002; stage.add(shadow);
+
+async function getModel(i){
+  if (!cache[i]) cache[i] = loader.loadAsync(PRATOS[i].modelo).then(g => {
+    const m = g.scene; const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const holder = new THREE.Group(); holder.add(m);
+    const s = .66 / Math.max(size.x, size.z, size.y*.9);   // cabe na foto (a foto tem largura 1)
+    m.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar(s);
+    holder.userData.foot = Math.max(size.x, size.z) * s;
+    return holder;
+  });
+  return cache[i];
+}
+async function choose(i, byUser){
+  sel = i; userPicked = !!byUser; updateInfo();
+  const h = await getModel(i); if (sel !== i) return;
+  if (shown) spin.remove(shown);
+  shown = h; spin.add(h); pop = 0;
+  shadow.scale.setScalar(h.userData.foot * 1.25);
+}
+
+// arrastar para girar o prato
+let drag = null;
+addEventListener('pointerdown', e => { if (!e.target.closest('.bottom,.top,#start')) drag = e.clientX; });
+addEventListener('pointermove', e => { if (drag !== null){ spin.rotation.y += (e.clientX - drag) * .012; drag = e.clientX; } });
+addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
+
+async function start(){
+  $('go').disabled = true; $('err').textContent = 'Abrindo câmera e carregando o reconhecimento…';
+  mind = new MindARThree({ container: $('ar'), imageTargetSrc: 'targets.mind', maxTrack: 1,
+    uiLoading: 'no', uiScanning: 'no', uiError: 'no', filterMinCF: .0001, filterBeta: .001 });
+  ({renderer, scene, camera} = mind);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4d, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(.3, .5, 1); scene.add(sun);
+
+  PRATOS.forEach((p, i) => {
+    const a = mind.addAnchor(i);
+    a.onTargetFound = () => {
+      tracking = i; a.group.add(stage);
+      if (!userPicked || !shown) choose(i, false); else pop = 0;
+      $('hint').textContent = 'Arraste para girar · escolha outro prato na lista';
+    };
+    a.onTargetLost = () => {
+      if (tracking === i){ tracking = -1; $('hint').textContent = 'Aponte para a foto de um prato no cardápio'; userPicked = false; }
+    };
+  });
+  getModel(0); // já começa a baixar
+
+  try { await mind.start(); }
+  catch(e){ console.error(e); $('go').disabled = false; $('err').textContent = 'Não consegui abrir a câmera. Permita o acesso à câmera para este site e tente de novo.'; return; }
+  $('start').style.display = 'none';
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta();
+    if (shown && pop < 1){ pop = Math.min(1, pop + dt*2.5); const k = 1 - Math.pow(1-pop, 3); spin.scale.setScalar(.2 + .8*k); spin.position.z = 0; spin.position.y = (1-k)*.15; }
+    if (drag === null && tracking >= 0) spin.rotation.y += dt*.25;
+    renderer.render(scene, camera);
+  });
+}
+$('go').addEventListener('click', start);
+</script>
+</body>
+</html>

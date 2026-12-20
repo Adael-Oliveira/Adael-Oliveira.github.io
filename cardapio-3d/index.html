@@ -103,7 +103,7 @@
       <h1 id="rNome">Café Demonstração</h1>
       <p id="rFrase">Veja cada prato em 3D e coloque na sua mesa antes de pedir.</p>
       <div class="acts">
-        <button class="btn" id="openScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Apontar para o cardápio</button>
+        <a class="btn" href="ar.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>Apontar para o cardápio</a>
         <a class="btn sec" href="#pratos">Ver pratos</a>
       </div>
     </div>
@@ -113,9 +113,9 @@
 
 <main>
   <div class="how">
-    <div><b>1. Aponte a câmera</b><span>para o QR Code ao lado do prato no cardápio da mesa.</span></div>
-    <div><b>2. Gire e aproxime</b><span>o prato em 3D com os dedos, de todos os ângulos.</span></div>
-    <div><b>3. Coloque na mesa</b><span>toque em "Ver na minha mesa" e veja o tamanho real.</span></div>
+    <div><b>1. Aponte para a foto</b><span>do prato no cardápio da mesa: ele aparece em 3D em cima dela.</span></div>
+    <div><b>2. Escolha e gire</b><span>troque de prato na lista e gire com o dedo para ver de todos os ângulos.</span></div>
+    <div><b>3. Coloque na mesa</b><span>toque em "Ver na minha mesa" e veja o prato no tamanho real.</span></div>
   </div>
   <div id="pratos"></div>
   <p class="sample">Restaurante, preços e descrições de exemplo para demonstração.</p>
@@ -124,7 +124,8 @@
 <footer>
   Modelos 3D escaneados de objetos reais: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0).
   · Desenvolvido por <a href="../index.html">Adael Oliveira</a>
-  · <a href="qrcodes.html">QR Codes para imprimir</a>
+  · <a href="cardapio-impresso.html">Cardápio para imprimir</a>
+  · <a href="qrcodes.html">QR Codes</a>
 </footer>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sNome">
@@ -307,7 +308,7 @@ async function tick(t = 0){
   } catch(e){}
   busy = false;
 }
-$('openScan').addEventListener('click', openScan);
+
 $('closeScan').addEventListener('click', closeScan);
 }
 </script>
