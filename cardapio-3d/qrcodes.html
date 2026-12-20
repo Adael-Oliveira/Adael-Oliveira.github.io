@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Codes do Cardápio 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 Outfit,system-ui,sans-serif;color:#2a1a12;background:#fffaf3}
+  .top{max-width:1000px;margin:0 auto;padding:20px 16px 4px}
+  h1{font-size:30px;margin:0 0 6px;line-height:1.1}
+  p{color:#7a6458;margin:0 0 12px}
+  button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px 22px;background:#e4572e;color:#fff;cursor:pointer;min-height:44px}
+  a{color:#2a1a12}
+  .grid{max-width:1000px;margin:10px auto 30px;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .card{background:#fff;border:1px dashed #cdbba9;border-radius:16px;padding:16px;text-align:center;break-inside:avoid}
+  .card svg{width:100%;max-width:170px;height:auto;display:block;margin:0 auto 8px}
+  .card b{display:block;font-size:17px;line-height:1.2}
+  .card small{color:#7a6458}
+  .card code{display:block;font-size:11px;color:#7a6458;word-break:break-all;margin-top:6px}
+  @media print{.top{display:none}body{background:#fff}.grid{grid-template-columns:repeat(3,1fr);margin:0}.card{border-color:#999}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>QR Codes para o cardápio impresso</h1>
+  <p>Imprima e recorte. Cole cada QR Code ao lado do prato no cardápio da mesa: o cliente aponta a câmera do celular e o prato abre em 3D.</p>
+  <button onclick="window.print()">Imprimir</button>
+  <a href="./" style="margin-left:12px">← Voltar ao cardápio</a>
+</div>
+<div class="grid" id="grid"></div>
+<script src="pratos.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base = location.href.replace(/qrcodes\.html.*$/, '');
+document.getElementById('grid').innerHTML = PRATOS.map(p => {
+  const url = base + '?prato=' + encodeURIComponent(p.id);
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  return `<div class="card">${q.createSvgTag({cellSize:4, margin:2, scalable:true})}
+    <b>${esc(p.nome)}</b><small>Aponte a câmera e veja em 3D</small><code>${esc(url)}</code></div>`;
+}).join('');
+}
+</script>
+</body>
+</html>
