@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PENSA · Protótipo do novo site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root{color-scheme:light;--red:#E53935;--red-d:#C62828;--g:#363F48;--g-d:#262D34;--g-l:#4A545E;--light:#F5F5F5;--line:#E4E6E9;--ink:#1F252B;--mute:#5E6873;--r:20px;--wa:#25D366;--bs-body-font-family:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+@media(min-width:900px){body{padding-bottom:0}}
+h1,h2,h3,h4,h5{font-family:Poppins,system-ui,sans-serif;color:var(--g);line-height:1.1;margin:0}
+h2{font-size:clamp(28px,4.4vw,44px);font-weight:700;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+.band{padding-block:clamp(56px,7vw,104px)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:32px}
+.head p{color:var(--mute);max-width:560px;margin-top:12px;font-size:17px}
+.kick{font:600 14px Poppins,sans-serif;color:var(--red);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.kick::before{content:"";width:18px;height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 20'%3E%3Ccircle cx='8' cy='10' r='8' fill='%23363F48'/%3E%3Ccircle cx='28' cy='10' r='8' fill='%23E53935'/%3E%3C/svg%3E") no-repeat center/contain}
+.dk .kick{color:#FF8A86}
+.dk .kick::before{filter:brightness(2.2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font:600 16px Poppins,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s;position:relative;overflow:hidden}
+.btn:active{transform:scale(.97)}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 10px 24px -10px rgba(229,57,53,.7)}
+.btn-red:hover{background:var(--red-d);color:#fff;transform:translateY(-2px)}
+.btn-red::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);translate:-120% 0;transition:translate .7s}
+.btn-red:hover::after{translate:120% 0}
+.btn-line{border-color:rgba(255,255,255,.5);color:#fff}
+.btn-line:hover{background:rgba(255,255,255,.1);color:#fff;border-color:#fff}
+.btn-ghost{border-color:var(--line);color:var(--g);background:#fff}
+.btn-ghost:hover{border-color:var(--g);color:var(--g)}
+.btn-sm2{min-height:40px;padding:0 16px;font-size:14px}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
+
+/* barra de progresso + preloader */
+.prog{position:fixed;top:0;left:0;height:3px;background:var(--red);z-index:100;width:0}
+.pre{position:fixed;inset:0;background:var(--g);z-index:200;display:grid;place-items:center;transition:opacity .5s,visibility .5s}
+.pre.off{opacity:0;visibility:hidden}
+.pre svg{width:120px}
+.pre .l{animation:jl 1s ease-in-out infinite alternate}
+.pre .r{animation:jr 1s ease-in-out infinite alternate}
+@keyframes jl{from{transform:translateX(-10px)}to{transform:translateX(3px)}}
+@keyframes jr{from{transform:translateX(10px)}to{transform:translateX(-3px)}}
+
+/* topo */
+.proto{background:var(--red);color:#fff;text-align:center;font:500 13px Inter,sans-serif;padding:7px 16px}
+.proto a{color:#fff;font-weight:600}
+.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(12px);transition:box-shadow .3s}
+.top.on{box-shadow:0 6px 24px -12px rgba(38,45,52,.35)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto}
+.brand svg{width:44px;height:24px;transition:transform .4s}
+.brand:hover svg{transform:rotate(-8deg) scale(1.08)}
+.brand b{font:800 22px/1 Poppins,sans-serif;color:var(--g);letter-spacing:.02em}
+.brand small{display:block;font:500 9px/1 Poppins,sans-serif;color:var(--g);letter-spacing:.18em;margin-top:3px}
+.menu{display:none;gap:2px}
+.menu a{padding:10px 13px;border-radius:999px;text-decoration:none;font:500 15px Poppins,sans-serif;color:var(--g);position:relative}
+.menu a::after{content:"";position:absolute;left:13px;right:13px;bottom:4px;height:2px;background:var(--red);transform:scaleX(0);transition:transform .3s;transform-origin:left}
+.menu a:hover::after,.menu a.on::after{transform:scaleX(1)}
+.menu a.on{color:var(--red)}
+.lang{display:flex;background:var(--light);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;font:600 13px Poppins,sans-serif;color:var(--mute);min-width:40px;height:34px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.lang button.on{background:var(--g);color:#fff}
+.top .btn{display:none;min-height:44px;padding:0 20px;font-size:15px}
+@media(min-width:1000px){.menu,.top .btn{display:flex}}
+
+/* hero */
+.hero{background:var(--g);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.hero .wrap{display:grid;gap:36px;padding-block:44px 64px;position:relative;z-index:1}
+@media(min-width:900px){.hero .wrap{grid-template-columns:1.05fr .95fr;align-items:center;padding-block:80px 104px}}
+.hero h1{color:#fff;font-size:clamp(38px,6.4vw,66px);font-weight:700;letter-spacing:-.02em;line-height:1.06}
+.hero h1 .w{display:inline-block;opacity:0;transform:translateY(.5em) rotate(3deg);animation:wIn .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*90ms + .5s)}
+@keyframes wIn{to{opacity:1;transform:none}}
+.rot{display:inline-grid;position:relative;vertical-align:bottom}
+.rot span{grid-area:1/1;transition:opacity .45s,transform .45s;opacity:0;transform:translateY(.4em)}
+.rot span.on{opacity:1;transform:none}
+.rot::after{content:"";position:absolute;left:0;right:0;bottom:-.1em;height:.13em;background:var(--red);border-radius:9px;transform-origin:left;animation:ul 1s 1.3s both}
+@keyframes ul{from{transform:scaleX(0)}}
+.hero .lead{font-size:clamp(17px,2vw,19px);font-weight:400;color:#D5DADF;max-width:520px;margin:22px 0 30px;animation:fUp .8s 1.1s both}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;animation:fUp .8s 1.3s both}
+@keyframes fUp{from{opacity:0;transform:translateY(20px)}}
+.hero .ctas .btn{flex:1 1 200px}
+@media(min-width:900px){.hero .ctas .btn{flex:0 0 auto}}
+.pic{position:relative}
+.hero .pic{animation:pIn 1.1s .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pIn{from{opacity:0;transform:scale(.92) translateY(30px)}}
+.pic .mask{border-radius:200px 28px 200px 28px;overflow:hidden;aspect-ratio:4/3.3}
+.pic .mask img{width:100%;height:100%;object-fit:cover;animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.12) translate(-2%,-2%)}}
+.chip-float{position:absolute;left:-6px;bottom:-18px;background:#fff;color:var(--g);border-radius:18px;padding:14px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 20px 40px -20px rgba(0,0,0,.6);animation:bob 5s ease-in-out infinite}
+.chip-float i{width:42px;height:42px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:20px}
+.chip-float b{font:700 16px Poppins,sans-serif;display:block}
+.chip-float span{font-size:13px;color:var(--mute)}
+.chip-float.b{left:auto;right:-6px;top:22px;bottom:auto;animation-delay:-2.5s}
+.chip-float.b i{background:var(--g)}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.blob{position:absolute;pointer-events:none;z-index:-1;border-radius:50%}
+.blob.a{width:520px;height:520px;right:-140px;bottom:-200px;background:var(--red);opacity:.16;animation:fl 14s ease-in-out infinite}
+.blob.b{width:380px;height:380px;left:-160px;top:-140px;background:#fff;opacity:.05;animation:fl 18s ease-in-out infinite reverse}
+.blob.c{width:140px;height:140px;left:46%;top:12%;background:var(--red);opacity:.22;animation:fl 10s ease-in-out infinite}
+@keyframes fl{33%{transform:translate(30px,-40px) scale(1.06)}66%{transform:translate(-20px,20px) scale(.95)}}
+.scrolldn{display:none}
+@media(min-width:900px){.scrolldn{display:grid;position:absolute;left:50%;bottom:22px;translate:-50% 0;width:28px;height:44px;border:2px solid rgba(255,255,255,.4);border-radius:20px;justify-items:center;padding-top:7px;z-index:2}.scrolldn::before{content:"";width:4px;height:9px;border-radius:4px;background:#fff;animation:sd 1.6s infinite}}
+@keyframes sd{to{transform:translateY(14px);opacity:0}}
+
+/* atalhos */
+.quick{background:#fff;margin-top:-28px;position:relative;z-index:2}
+.quick .wrap{padding:0}
+.qs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px max(20px,env(safe-area-inset-left,0px)) 12px;scrollbar-width:none}
+.qs::-webkit-scrollbar{display:none}
+.qs a{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:0 18px 0 8px;min-height:52px;text-decoration:none;font:500 15px Poppins,sans-serif;color:var(--g);box-shadow:0 8px 22px -14px rgba(38,45,52,.4);transition:border-color .2s,transform .2s;animation:fUp .6s both;animation-delay:calc(var(--i)*70ms + 1.4s)}
+.qs a:hover{border-color:var(--red);transform:translateY(-3px)}
+.qs a i{width:36px;height:36px;border-radius:50%;background:#FDECEC;color:var(--red);display:grid;place-items:center;font-size:17px;transition:background .2s,color .2s}
+.qs a:hover i{background:var(--red);color:#fff}
+@media(min-width:900px){.qs{justify-content:center;flex-wrap:wrap;overflow:visible}}
+
+/* letreiro */
+.mq{overflow:hidden;border-block:1px solid var(--line);margin-top:40px;padding-block:18px;background:#fff}
+.mq div{display:flex;width:max-content;animation:mq 38s linear infinite}
+.mq:hover div{animation-play-state:paused}
+.mq span{font:600 clamp(20px,3vw,30px) Poppins,sans-serif;color:var(--g);padding-inline:22px;display:flex;align-items:center;gap:44px;white-space:nowrap}
+.mq span::after{content:"";width:22px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 20'%3E%3Ccircle cx='8' cy='10' r='8' fill='%23363F48'/%3E%3Ccircle cx='28' cy='10' r='8' fill='%23E53935'/%3E%3C/svg%3E") no-repeat center/contain}
+.mq span:nth-child(even){color:transparent;-webkit-text-stroke:1.2px var(--g)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* pilares + números */
+.pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:44px}
+@media(min-width:900px){.pillars{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pillars div{background:#fff;padding:22px 20px;display:flex;flex-direction:column;gap:8px;transition:background .3s}
+.pillars div:hover{background:var(--light)}
+.pillars i{font-size:26px;color:var(--red);transition:transform .4s}
+.pillars div:hover i{transform:scale(1.2) rotate(-8deg)}
+.pillars b{font:600 17px Poppins,sans-serif;color:var(--g)}
+.pillars span{font-size:14px;color:var(--mute);line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;margin-top:48px}
+@media(min-width:900px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stats div{border-left:3px solid var(--red);padding-left:16px}
+.stats b{display:block;font:700 clamp(38px,5vw,56px)/1 Poppins,sans-serif;color:var(--g)}
+.stats span{color:var(--mute);font-size:15px}
+
+/* carrossel */
+.track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(20px,env(safe-area-inset-left,0px)) 24px;margin-inline:calc(-1*max(20px,env(safe-area-inset-left,0px)));scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.track>*{scroll-snap-align:start;flex:0 0 min(84%,340px)}
+@media(min-width:620px){.track>*{flex-basis:calc(50% - 8px)}}
+@media(min-width:1000px){.track.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin:0;padding:8px 0 0}}
+.arrows{display:flex;gap:8px}
+.arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--g);font-size:20px;cursor:pointer;transition:background .2s,color .2s}
+.arrows button:hover{background:var(--g);color:#fff}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:9px;background:var(--line);transition:width .3s,background .3s}
+.dots i.on{width:26px;background:var(--red)}
+
+/* serviços */
+#servicos{background:var(--light)}
+.svc{background:#fff;border-radius:var(--r);padding:26px 22px;display:flex;flex-direction:column;gap:14px;border:1px solid transparent;transition:transform .25s,box-shadow .25s,border-color .25s;transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0));position:relative;overflow:hidden}
+.svc::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(229,57,53,.12),transparent 70%);left:var(--mx,-300px);top:var(--my,-300px);translate:-50% -50%;pointer-events:none}
+.svc:hover{box-shadow:0 24px 40px -24px rgba(38,45,52,.45);border-color:var(--line)}
+.svc .ic{width:56px;height:56px;border-radius:18px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:24px;transition:background .25s,transform .4s}
+.svc:hover .ic{background:var(--red);transform:rotate(-10deg) scale(1.08)}
+.svc p{color:var(--mute);font-size:15px;flex:1}
+.svc a{font:600 15px Poppins,sans-serif;color:var(--red);text-decoration:none;display:flex;align-items:center;gap:6px;min-height:44px}
+.svc a:hover i{transform:translateX(5px)}
+.svc a i{transition:transform .2s}
+.svc.cta{background:var(--red);color:#fff}
+.svc.cta h3,.svc.cta p,.svc.cta a{color:#fff}
+.svc.cta .ic{background:rgba(255,255,255,.18)}
+.svc.cta::before{background:radial-gradient(circle,rgba(255,255,255,.25),transparent 70%)}
+@media(min-width:1000px){#servicos .arrows,#servicos .dots{display:none}}
+.svc.flash{animation:flash 1.2s 2}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(229,57,53,.6)}100%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
+
+/* passos */
+.steps{display:grid;gap:14px}
+@media(min-width:900px){.steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}}
+.step{position:relative;padding:22px;border-radius:var(--r);border:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:start}
+@media(min-width:900px){.step{grid-template-columns:1fr;gap:14px;border:0;padding:0}}
+.step .ic{grid-row:span 2;width:56px;height:56px;border-radius:50%;background:#FDECEC;color:var(--red);display:grid;place-items:center;font-size:24px;position:relative;z-index:1;transition:background .3s,color .3s}
+.step:hover .ic{background:var(--red);color:#fff}
+.step p{color:var(--mute);font-size:15px}
+@media(min-width:900px){.step:not(:last-child)::after{content:"";position:absolute;top:28px;left:72px;right:-8px;height:2px;background:linear-gradient(90deg,var(--red),var(--line));transform:scaleX(0);transform-origin:left;transition:transform 1s calc(var(--i)*.35s + .3s)}.steps.in .step::after{transform:scaleX(1)}}
+.steps .step{opacity:0;transform:translateY(20px);transition:opacity .6s calc(var(--i)*.15s),transform .6s calc(var(--i)*.15s)}
+.steps.in .step{opacity:1;transform:none}
+
+/* imóveis */
+#imoveis{background:var(--g);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+#imoveis h2{color:#fff}
+#imoveis .head p{color:#C6CCD2}
+.tabs{display:inline-flex;background:var(--g-d);border-radius:999px;padding:4px;position:relative}
+.tabs button{border:0;background:none;color:#C6CCD2;font:600 15px Poppins,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:8px;position:relative;z-index:1;transition:color .3s}
+.tabs button.on{color:var(--g)}
+.tabs .pill{position:absolute;top:4px;bottom:4px;background:#fff;border-radius:999px;transition:left .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1)}
+.tabs.lt{background:var(--light)}
+.tabs.lt button{color:var(--mute)}
+.tabs.lt button.on{color:#fff}
+.tabs.lt .pill{background:var(--g)}
+.props{display:grid;gap:20px}
+@media(min-width:900px){.props{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prop{background:#fff;color:var(--ink);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;transition:transform .35s,box-shadow .35s}
+.prop:hover{transform:translateY(-6px);box-shadow:0 30px 50px -30px rgba(0,0,0,.8)}
+.prop[hidden]{display:none}
+.prop.pop{animation:pop .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+.gal{position:relative;overflow:hidden}
+.gal .sl{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gal .sl::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/10;object-fit:cover;transition:transform .6s}
+.prop:hover .gal img{transform:scale(1.04)}
+.gal .tag{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font:600 13px Poppins,sans-serif;padding:6px 12px;border-radius:999px}
+.gal .tag.new{left:auto;right:14px;background:var(--g)}
+.gal .cnt{position:absolute;bottom:14px;right:14px;background:rgba(38,45,52,.8);color:#fff;font:500 13px Inter,sans-serif;padding:5px 10px;border-radius:999px}
+.gal .gb{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--g);font-size:18px;cursor:pointer;opacity:.85;transition:opacity .2s,scale .2s}
+.gal .gb:hover{opacity:1;scale:1.08}
+.gal .gb.p{left:12px}.gal .gb.n{right:12px}
+.prop .body{padding:22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.prop h3{color:var(--g);font-size:21px}
+.loc{color:var(--mute);font-size:14px;display:flex;gap:6px;align-items:center}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.facts span{background:var(--light);border-radius:10px;padding:6px 10px;font-size:14px;color:var(--g)}
+.facts b{font-family:Poppins,sans-serif}
+.prop .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.prop .foot div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.price small{display:block;color:var(--mute);font-size:13px}
+.price b{font:700 19px Poppins,sans-serif;color:var(--g)}
+.prop .btn{min-height:46px;padding:0 18px;font-size:15px}
+.empty{background:var(--g-d);border:1px dashed var(--g-l);border-radius:24px;padding:32px;display:grid;place-items:center;text-align:center;gap:12px;color:#C6CCD2}
+.empty i{font-size:34px;color:var(--red)}
+@media(min-width:900px){.empty{grid-column:1/-1;display:flex;justify-content:center;text-align:left;gap:20px;padding:24px 32px}}
+
+/* IA */
+.ai-band{background:linear-gradient(120deg,var(--red) 0%,#D32F2F 100%);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+.ai-band h2{color:#fff}
+.ai-band .g2{display:grid;gap:32px;align-items:center}
+@media(min-width:900px){.ai-band .g2{grid-template-columns:1fr 1fr;gap:64px}}
+.ai-band p.l{color:#FFE3E2;font-size:18px;margin:16px 0 24px}
+.ai-band .blob{background:#fff;opacity:.08}
+.ai-demo{background:#fff;border-radius:24px;padding:18px;color:var(--ink);box-shadow:0 40px 60px -30px rgba(0,0,0,.5);display:grid;gap:10px}
+.ai-demo .m{max-width:85%;padding:12px 16px;border-radius:18px;font-size:15px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.ai-demo.in .m{opacity:1;transform:none}
+.ai-demo .m:nth-child(2){transition-delay:.8s}.ai-demo .m:nth-child(3){transition-delay:1.8s}
+.ai-demo .u{justify-self:end;background:var(--g);color:#fff;border-bottom-right-radius:6px}
+.ai-demo .a{background:var(--light);border-bottom-left-radius:6px}
+.ai-demo .hd{display:flex;align-items:center;gap:10px;font:600 15px Poppins,sans-serif;color:var(--g);padding-bottom:10px;border-bottom:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--g);display:grid;place-items:center;flex:none;position:relative}
+.av svg{width:24px}
+.av::after{content:"";position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:var(--wa);border:2px solid #fff}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}
+.sugs button{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:0 14px;min-height:40px;font:500 14px Inter,sans-serif;cursor:pointer;transition:background .2s}
+.sugs button:hover{background:rgba(255,255,255,.22)}
+
+/* sobre */
+.about{display:grid;gap:36px}
+@media(min-width:900px){.about{grid-template-columns:1fr 1fr;align-items:center;gap:64px}}
+.about .mask{border-radius:28px 200px 28px 200px;aspect-ratio:4/3.4}
+.about .lead{font-size:19px;color:var(--g);margin:18px 0 14px;font-weight:500}
+.about p{color:var(--mute)}
+.mvv{display:grid;gap:12px;margin-top:26px}
+.mvv div{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:start;padding:10px;border-radius:16px;transition:background .3s}
+.mvv div:hover{background:var(--light)}
+.mvv i{grid-row:span 2;width:44px;height:44px;border-radius:14px;background:var(--light);color:var(--red);display:grid;place-items:center;font-size:20px}
+.mvv b{font:600 16px Poppins,sans-serif;color:var(--g)}
+.mvv span{font-size:15px;color:var(--mute)}
+
+/* notícias */
+#noticias{background:var(--light)}
+.news{background:#fff;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;text-decoration:none;transition:transform .25s,box-shadow .25s}
+.news:hover{transform:translateY(-5px);box-shadow:0 24px 40px -26px rgba(38,45,52,.5)}
+.news .im{aspect-ratio:16/9;overflow:hidden;background:var(--g);display:grid;place-items:center;color:#fff;font-size:40px;position:relative}
+.news .im img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.news:hover .im img{transform:scale(1.06)}
+.news .im.py{background:linear-gradient(135deg,var(--g),var(--g-l))}
+.news .im.br{background:linear-gradient(135deg,var(--red),var(--g))}
+.news .bd{padding:18px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.news .mt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.news .mt b{color:var(--red);font-weight:600}
+.ex{background:#FFF4D6;color:#7A5A00;border-radius:6px;padding:1px 7px;font-weight:600}
+.news p{color:var(--mute);font-size:15px}
+.news .src{margin-top:auto;font:600 14px Poppins,sans-serif;color:var(--g);display:flex;align-items:center;gap:6px;padding-top:6px}
+@media(min-width:1000px){#newsT{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:0;padding:8px 0 0}#noticias .arrows{display:none}}
+.live{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font:500 14px Inter,sans-serif;color:var(--g)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--wa);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)}100%{box-shadow:0 0 0 10px rgba(37,211,102,0)}}
+.ntools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.skel{background:linear-gradient(90deg,#eee,#f8f8f8,#eee);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:var(--r);min-height:300px}
+@keyframes sk{to{background-position:-200% 0}}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+
+/* faq */
+.faqg{display:grid;gap:36px}
+@media(min-width:900px){.faqg{grid-template-columns:.8fr 1.2fr}}
+.qa{background:var(--light);border-radius:18px;margin-bottom:10px;border:1px solid transparent;transition:background .3s}
+.qa[open]{background:#fff;border-color:var(--line);box-shadow:0 16px 30px -24px rgba(38,45,52,.5)}
+.qa summary{list-style:none;cursor:pointer;padding:18px 20px;min-height:60px;display:flex;justify-content:space-between;gap:14px;align-items:center;font:600 16px Poppins,sans-serif;color:var(--g)}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary i{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;transition:rotate .3s,background .3s}
+.qa[open] summary i{rotate:45deg;background:var(--red);color:#fff}
+.qa p{padding:0 20px 20px;color:var(--mute);animation:fUp .4s}
+
+/* contato */
+#contato{background:var(--g-d);color:#fff;position:relative;overflow:hidden;isolation:isolate}
+#contato h2{color:#fff}
+.cg{display:grid;gap:32px;position:relative;z-index:1}
+@media(min-width:900px){.cg{grid-template-columns:1fr 1fr;gap:64px;align-items:start}}
+#contato .lead{color:#C6CCD2;font-size:18px;font-weight:400;margin:16px 0 28px}
+.wa{display:grid;gap:12px}
+.wa a{display:flex;align-items:center;gap:14px;background:var(--g);border-radius:18px;padding:14px 18px;text-decoration:none;min-height:64px;transition:background .2s,transform .2s;color:#fff}
+.wa a:hover{background:var(--g-l);transform:translateX(6px);color:#fff}
+.wa a>i{width:44px;height:44px;border-radius:50%;background:var(--wa);display:grid;place-items:center;font-size:22px;color:#fff;flex:none}
+.wa a>i.m{background:var(--red)}
+.wa b{font:600 16px Poppins,sans-serif;display:block}
+.wa span{font-size:14px;color:#C6CCD2}
+.wa .bi-arrow-up-right{margin-left:auto;color:#C6CCD2}
+.frm{background:#fff;color:var(--ink);border-radius:24px;padding:26px 22px;display:grid;gap:14px}
+.frm h3{color:var(--g)}
+.frm label,.pn label{font:500 14px Inter,sans-serif;color:var(--g);display:grid;gap:6px;margin:0}
+.frm input,.frm textarea,.pn input,.pn textarea,.pn select{font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--light);color:var(--ink);width:100%;transition:border-color .2s,box-shadow .2s,background .2s}
+.frm input:focus,.frm textarea:focus,.pn input:focus,.pn textarea:focus,.pn select:focus{outline:0;border-color:var(--red);background:#fff;box-shadow:0 0 0 4px rgba(229,57,53,.15)}
+.row2{display:grid;gap:14px}
+@media(min-width:560px){.row2{grid-template-columns:1fr 1fr}}
+.frm .btn{width:100%}
+.hint{font-size:13px;color:var(--mute);text-align:center}
+.info{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:28px;color:#C6CCD2;font-size:15px}
+.info span{display:flex;gap:8px;align-items:center}
+.info i{color:var(--red)}
+#contato .blob.a{opacity:.1}
+
+footer{background:var(--g-d);color:#9AA3AC;border-top:1px solid var(--g);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center;padding-block:26px}
+footer .brand b,footer .brand small{color:#fff}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+footer nav a{text-decoration:none;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+footer nav a:hover{color:#fff}
+
+/* barra inferior */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px max(8px,env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px -18px rgba(38,45,52,.4);transition:translate .3s}
+.tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--mute);font:500 12px Poppins,sans-serif;min-height:52px;justify-content:center;border-radius:14px;position:relative;border:0;background:none}
+.tabbar i{font-size:21px;line-height:1;transition:transform .3s}
+.tabbar .on{color:var(--red)}
+.tabbar .on i{transform:translateY(-2px) scale(1.1)}
+.tabbar .on::before{content:"";position:absolute;top:-7px;width:28px;height:3px;border-radius:9px;background:var(--red)}
+.tabbar .zap{color:var(--g)}
+.tabbar .zap i{width:52px;height:52px;margin-top:-26px;border-radius:50%;background:var(--wa);color:#fff;display:grid;place-items:center;font-size:24px;box-shadow:0 10px 20px -8px rgba(37,211,102,.8);border:4px solid #fff;animation:pulse 2.2s infinite}
+@media(min-width:1000px){.tabbar{display:none}}
+.fabs{display:none;position:fixed;right:24px;bottom:24px;z-index:60;flex-direction:column;gap:12px;align-items:end}
+@media(min-width:1000px){.fabs{display:flex}}
+.fab{width:60px;height:60px;border-radius:50%;background:var(--wa);color:#fff;display:grid;place-items:center;font-size:28px;text-decoration:none;box-shadow:0 14px 30px -10px rgba(37,211,102,.8);border:0;transition:transform .2s}
+.fab:hover{transform:scale(1.08);color:#fff}
+.fab.ai{background:var(--g);box-shadow:0 14px 30px -10px rgba(38,45,52,.8);width:auto;padding:0 22px 0 8px;gap:10px;display:flex;align-items:center;font:600 15px Poppins,sans-serif;border-radius:999px}
+.fab.ai .av{width:44px;height:44px;background:var(--red)}
+.fab.ai .av::after{border-color:var(--g)}
+
+/* chat */
+.offcanvas.chat{--bs-offcanvas-width:420px;--bs-offcanvas-height:86vh;border:0}
+.offcanvas-bottom.chat{border-radius:24px 24px 0 0}
+.chat .offcanvas-header{background:var(--g);color:#fff;gap:12px}
+.chat .offcanvas-header b{font:600 16px Poppins,sans-serif;display:block}
+.chat .offcanvas-header small{color:#C6CCD2;font-size:13px}
+.chat .btn-close{filter:invert(1);margin-left:auto}
+.msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--light)}
+.msg{max-width:86%;padding:11px 15px;border-radius:18px;font-size:15px;white-space:pre-wrap;animation:fUp .3s;line-height:1.5}
+.msg.u{align-self:flex-end;background:var(--g);color:#fff;border-bottom-right-radius:6px}
+.msg.a{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 6px 16px -12px rgba(38,45,52,.5)}
+.msg .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.msg .acts a{background:var(--wa);color:#fff;border-radius:999px;padding:6px 12px;text-decoration:none;font:600 13px Poppins,sans-serif}
+.msg .acts a.lt{background:var(--light);color:var(--g)}
+.typing{display:inline-flex;gap:4px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:ty 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{50%{transform:translateY(-5px);opacity:.4}}
+.csug{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:#fff;border-top:1px solid var(--line);scrollbar-width:none}
+.csug button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 14px;min-height:38px;font:500 14px Inter,sans-serif;color:var(--g)}
+.csug button:hover{border-color:var(--red);color:var(--red)}
+.cin{display:flex;gap:8px;padding:12px 14px max(12px,env(safe-area-inset-bottom,0px));background:#fff}
+.cin input{flex:1;font:16px Inter,sans-serif;border:1px solid var(--line);border-radius:999px;padding:0 18px;min-height:48px;background:var(--light)}
+.cin input:focus{outline:0;border-color:var(--red);background:#fff}
+.cin button{width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:18px;flex:none}
+.cmode{font-size:12px;color:var(--mute);text-align:center;padding:8px 14px 0;background:#fff;border-top:1px solid var(--line)}
+
+/* modal */
+.modal-content{border:0;border-radius:24px;overflow:hidden}
+.modal .carousel-item img{aspect-ratio:16/9;object-fit:cover;width:100%}
+.modal-body h3{font-size:24px}
+.mdesc{color:var(--mute);margin-top:12px}
+
+/* painel CRM */
+.pn{display:none;min-height:100vh;background:var(--light)}
+body.admin .site{display:none}
+body.admin .pn{display:block}
+body.admin{padding-bottom:0}
+.pnbar{background:var(--g);color:#fff;position:sticky;top:0;z-index:50}
+.pnbar .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.pnbar .brand b,.pnbar .brand small{color:#fff}
+.pnbar .tg{background:var(--red);color:#fff;font:600 12px Poppins,sans-serif;padding:3px 10px;border-radius:999px}
+.pnbar a.bk{color:#fff;text-decoration:none;font:500 14px Poppins,sans-serif;display:flex;gap:6px;align-items:center;min-height:44px}
+.login{max-width:420px;margin:60px auto;background:#fff;border-radius:24px;padding:30px 26px;display:grid;gap:14px;box-shadow:0 30px 60px -40px rgba(38,45,52,.6);animation:fUp .5s}
+.login h2{font-size:28px}
+.login p{color:var(--mute);font-size:15px}
+.pbody{padding-block:28px 60px}
+.pgrid{display:grid;gap:20px}
+@media(min-width:1000px){.pgrid{grid-template-columns:220px 1fr}}
+.side{display:flex;gap:8px;overflow-x:auto}
+@media(min-width:1000px){.side{flex-direction:column}}
+.side button{flex:none;display:flex;align-items:center;gap:10px;border:0;background:#fff;border-radius:14px;padding:0 16px;min-height:48px;font:500 15px Poppins,sans-serif;color:var(--g);text-align:left}
+.side button.on{background:var(--g);color:#fff}
+.side button span{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:1px 8px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpis div{background:#fff;border-radius:18px;padding:16px 18px}
+.kpis b{display:block;font:700 30px/1.1 Poppins,sans-serif;color:var(--g)}
+.kpis span{font-size:14px;color:var(--mute)}
+.card2{background:#fff;border-radius:20px;padding:20px}
+.card2 .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card2 h3{font-size:20px}
+.plist{display:grid;gap:10px}
+.prow{display:grid;grid-template-columns:72px 1fr;gap:6px 14px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--line);animation:fUp .3s}
+@media(min-width:800px){.prow{grid-template-columns:88px 1fr auto auto}}
+.prow img{width:72px;height:54px;object-fit:cover;border-radius:10px;grid-row:span 2}
+@media(min-width:800px){.prow img{width:88px;height:62px;grid-row:auto}}
+.prow b{font:600 16px Poppins,sans-serif;color:var(--g);display:block}
+.prow small{color:var(--mute)}
+.prow .ac{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:2}
+@media(min-width:800px){.prow .ac{grid-column:auto}}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--g);display:grid;place-items:center}
+.ib:hover{background:var(--g);color:#fff}
+.ib.del:hover{background:var(--red);border-color:var(--red)}
+.st{font:600 12px Poppins,sans-serif;padding:4px 10px;border-radius:999px;border:0}
+.st.pub{background:#E3F7EA;color:#17733A}
+.st.draft{background:#EEF0F2;color:var(--mute)}
+.pn table{width:100%;font-size:15px}
+.pn th{font:600 13px Poppins,sans-serif;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.pn td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pn .modal-body{display:grid;gap:14px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs div{position:relative}
+.thumbs img{width:84px;height:62px;object-fit:cover;border-radius:10px}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;display:grid;place-items:center}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--mute);cursor:pointer;display:grid;gap:4px;transition:border-color .2s,background .2s}
+.drop:hover,.drop.ov{border-color:var(--red);background:#FFF5F5}
+.drop i{font-size:28px;color:var(--red)}
+.chk{display:flex!important;grid-template-columns:none!important;align-items:center;gap:10px!important}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.ai-gen{display:flex;justify-content:flex-end}
+.acw{display:grid;gap:6px}
+.acl{list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 16px 30px -20px rgba(38,45,52,.5);max-height:280px;overflow-y:auto;animation:fUp .2s}
+.acl[hidden]{display:none}
+.acl li{display:flex;gap:12px;align-items:center;padding:8px 12px;border-radius:10px;cursor:pointer;min-height:48px;color:var(--g)}
+.acl li>i{color:var(--red);font-size:17px;flex:none}
+.acl li span{display:grid;line-height:1.3}
+.acl li b{font:500 15px Inter,sans-serif}
+.acl li small{color:var(--mute);font-size:13px}
+.acl li em{margin-left:auto;font:600 11px Poppins,sans-serif;font-style:normal;background:#FDECEC;color:var(--red);border-radius:999px;padding:2px 8px}
+.acl li.on,.acl li:hover{background:var(--light)}
+.acl li.ai{border-top:1px solid var(--line);border-radius:0 0 10px 10px;color:var(--red);font:500 14px Inter,sans-serif}
+.acl li.ai:first-child{border-top:0}
+.acl li.ld{cursor:default;color:var(--mute);font-size:14px}
+.acl li.ld:hover{background:none}
+.acl mark{background:none;color:var(--red);padding:0;font-weight:700}
+.acl li.gf{min-height:0;cursor:default;font-size:12px;color:var(--mute);justify-content:space-between;border-top:1px solid var(--line);border-radius:0;padding:8px 12px 4px}
+.acl li.gf:hover{background:none}
+.gm{font:500 14px Inter,sans-serif;color:var(--red);text-decoration:none;display:inline-flex;gap:6px;align-items:center;justify-self:start;min-height:32px}
+.loc a{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+
+.tst{position:fixed;left:50%;bottom:100px;translate:-50% 20px;background:var(--g);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;z-index:2000;opacity:0;pointer-events:none;transition:opacity .3s,translate .3s;max-width:calc(100% - 32px);text-align:center}
+.tst.on{opacity:1;translate:-50% 0}
+
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.rv.l{transform:translateX(-40px)}.rv.r{transform:translateX(40px)}.rv.z{transform:scale(.92)}
+.rv.in{opacity:1;transform:none}
+.stg>*{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*80ms)}
+.stg.in>*{opacity:1;transform:none}
+.stg.in>.svc{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0))}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.rv,.stg>*,.steps .step,.hero h1 .w,.ai-demo .m{opacity:1!important;transform:none!important}.pre{display:none}}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="pre" id="pre" aria-hidden="true"><svg viewBox="0 0 88 48"><path class="l" d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path class="r" d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg></div>
+
+<div class="site">
+<div class="proto">Protótipo da V2 para aprovação · <a href="#painel">ver o painel de imóveis</a></div>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio" aria-label="PENSA, início">
+      <svg viewBox="0 0 88 48" aria-hidden="true"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#363F48"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg>
+      <span><b>PENSA</b><small>CONNECTING IDEAS</small></span>
+    </a>
+    <nav class="menu" aria-label="Principal">
+      <a href="#inicio" data-s="inicio">Início</a>
+      <a href="#servicos" data-s="servicos">Serviços</a>
+      <a href="#imoveis" data-s="imoveis">Imóveis</a>
+      <a href="#noticias" data-s="noticias">Notícias</a>
+      <a href="#sobre" data-s="sobre">Sobre</a>
+      <a href="#contato" data-s="contato">Contato</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma">
+      <button class="on" type="button">PT</button><button type="button">ES</button><button type="button">EN</button>
+    </div>
+    <a class="btn btn-red" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Vim%20pelo%20site." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Fale conosco</a>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <span class="blob a" data-px="30"></span><span class="blob b" data-px="-20"></span><span class="blob c" data-px="50"></span>
+  <div class="wrap">
+    <div>
+      <h1><span class="w" style="--i:0">Conectando</span> <span class="w" style="--i:1">ideias,</span> <span class="w" style="--i:2">criando</span> <span class="w" style="--i:3"><span class="rot" id="rot"><span class="on">negócios</span><span>empresas</span><span>investimentos</span><span>patrimônio</span></span></span></h1>
+      <p class="lead">Do Brasil ao Paraguai, ajudamos investidores, empresários e produtores a expandirem com segurança, eficiência tributária e solidez jurídica.</p>
+      <div class="ctas">
+        <a class="btn btn-red" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Gostaria%20de%20conversar%20sobre%20investir%20no%20Paraguai." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Vamos conversar</a>
+        <button class="btn btn-line" type="button" data-chat><i class="bi bi-stars"></i>Pergunte à assistente</button>
+      </div>
+    </div>
+    <div class="pic" id="hpic">
+      <div class="mask"><img src="img/hero.jpg" alt="Escritório com vista para a cidade ao entardecer" width="1200" height="686"></div>
+      <div class="chip-float"><i class="bi bi-arrow-left-right"></i><div><b>Brasil ⇄ Paraguai</b><span>Atendimento nos dois países</span></div></div>
+      <div class="chip-float b"><i class="bi bi-translate"></i><div><b>PT · ES · EN</b><span>Fale no seu idioma</span></div></div>
+    </div>
+  </div>
+  <a class="scrolldn" href="#porque" aria-label="Rolar para baixo"></a>
+</section>
+
+<div class="quick">
+  <div class="wrap">
+    <nav class="qs" aria-label="Atalhos">
+      <a href="#servicos" data-go="2" style="--i:0"><i class="bi bi-building-add"></i>Abrir empresa</a>
+      <a href="#servicos" data-go="0" style="--i:1"><i class="bi bi-person-vcard"></i>Residência</a>
+      <a href="#servicos" data-go="1" style="--i:2"><i class="bi bi-car-front"></i>Habilitação</a>
+      <a href="#servicos" data-go="3" style="--i:3"><i class="bi bi-calculator"></i>Contabilidade</a>
+      <a href="#imoveis" style="--i:4"><i class="bi bi-tree"></i>Fazendas</a>
+      <a href="#servicos" data-go="5" style="--i:5"><i class="bi bi-percent"></i>Lei de Maquila</a>
+    </nav>
+  </div>
+</div>
+
+<div class="mq" aria-hidden="true"><div><span>Jurídico</span><span>Tributário</span><span>Contábil</span><span>Administrativo</span><span>Imóveis</span><span>Fazendas</span><span>Jurídico</span><span>Tributário</span><span>Contábil</span><span>Administrativo</span><span>Imóveis</span><span>Fazendas</span></div></div>
+
+<section class="band" id="porque">
+  <div class="wrap">
+    <div class="rv" style="max-width:820px">
+      <div class="kick">Por que a PENSA</div>
+      <h2>Tudo o que você precisa para se estabelecer no Paraguai, em um só lugar</h2>
+    </div>
+    <div class="pillars stg">
+      <div style="--i:0"><i class="bi bi-bank"></i><b>Jurídico</b><span>Direito empresarial e imobiliário com proteção legal em cada operação.</span></div>
+      <div style="--i:1"><i class="bi bi-graph-down-arrow"></i><b>Tributário</b><span>Eficiência fiscal e incentivos como a Lei de Maquila.</span></div>
+      <div style="--i:2"><i class="bi bi-journal-check"></i><b>Contábil</b><span>Gestão transparente, alinhada às normas locais.</span></div>
+      <div style="--i:3"><i class="bi bi-briefcase"></i><b>Administrativo</b><span>Da aquisição à gestão de bens e empreendimentos.</span></div>
+    </div>
+    <div class="stats stg">
+      <div style="--i:0"><b data-n="2">0</b><span>países atendidos</span></div>
+      <div style="--i:1"><b data-n="3">0</b><span>idiomas de atendimento</span></div>
+      <div style="--i:2"><b data-n="7">0</b><span>serviços especializados</span></div>
+      <div style="--i:3"><b data-n="406" data-s=" ha">0</b><span>em fazenda à venda hoje</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="servicos">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="kick">Serviços</div><h2>Soluções para investir e empreender</h2><p>Arraste para o lado e toque no serviço para falar com a gente direto no WhatsApp.</p></div>
+      <div class="arrows"><button type="button" data-t="svcT" data-d="-1" aria-label="Anterior"><i class="bi bi-arrow-left"></i></button><button type="button" data-t="svcT" data-d="1" aria-label="Próximo"><i class="bi bi-arrow-right"></i></button></div>
+    </div>
+    <div class="track grid stg" id="svcT"></div>
+    <div class="dots" id="svcD"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head rv"><div><div class="kick">Como funciona</div><h2>Do primeiro contato ao seu negócio rodando</h2></div></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band dk" id="imoveis">
+  <span class="blob a" style="opacity:.1"></span>
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="kick">Imóveis &amp; Fazendas</div><h2>Oportunidades com segurança jurídica</h2><p>Selecione a categoria e explore. Deslize as fotos de cada propriedade.</p></div>
+      <div class="tabs" id="ptabs" role="tablist"><span class="pill"></span>
+        <button type="button" class="on" data-c="all" role="tab">Todos</button>
+        <button type="button" data-c="faz" role="tab"><i class="bi bi-tree"></i>Fazendas</button>
+        <button type="button" data-c="imo" role="tab"><i class="bi bi-building"></i>Imóveis</button>
+      </div>
+    </div>
+    <div class="props" id="props"></div>
+  </div>
+</section>
+
+<section class="band ai-band dk">
+  <span class="blob a"></span><span class="blob c" style="opacity:.1;background:#fff"></span>
+  <div class="wrap g2">
+    <div class="rv l">
+      <div class="kick" style="color:#fff">Novo · Assistente virtual</div>
+      <h2>Tire dúvidas a qualquer hora, no seu idioma</h2>
+      <p class="l">A assistente da PENSA responde sobre serviços, residência, empresas e imóveis disponíveis, e encaminha você para a equipe no WhatsApp quando for a hora.</p>
+      <div class="sugs">
+        <button type="button" data-ask="Como abrir uma empresa no Paraguai?">Como abrir uma empresa?</button>
+        <button type="button" data-ask="Quais fazendas vocês têm à venda?">Fazendas à venda</button>
+        <button type="button" data-ask="¿Qué es la Ley de Maquila?">¿Qué es la Maquila?</button>
+      </div>
+      <button class="btn btn-ghost" type="button" data-chat style="margin-top:22px;border-color:#fff"><i class="bi bi-chat-dots"></i>Abrir a assistente</button>
+    </div>
+    <div class="ai-demo rv r" id="aidemo">
+      <div class="hd"><span class="av"><svg viewBox="0 0 88 48"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg></span>Assistente PENSA</div>
+      <div class="m u">Quero morar no Paraguai. Por onde começo?</div>
+      <div class="m a">O primeiro passo é a residência provisória. A PENSA orienta e acompanha todo o processo, dos documentos à emissão da identidade. Quer que eu chame a equipe no WhatsApp?</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sobre">
+  <div class="wrap about">
+    <div class="pic rv l"><div class="mask"><img src="img/sobre.jpg" alt="Equipe reunida em torno de um notebook" loading="lazy" width="1200" height="686" style="width:100%;height:100%;object-fit:cover"></div></div>
+    <div class="rv r">
+      <div class="kick">Quem somos</div>
+      <h2>Brasileiros no Paraguai, abrindo caminho para você</h2>
+      <p class="lead">A PENSA – Passarelli Empreendimentos e Negócios S/A nasceu no Paraguai pelas mãos de brasileiros que acreditam na integração entre os dois países.</p>
+      <p>Atuamos junto a empresários, pecuaristas, agricultores e investidores interessados em imóveis e empreendimentos estratégicos, com amparo jurídico, tributário, contábil e administrativo.</p>
+      <div class="mvv">
+        <div><i class="bi bi-bullseye"></i><b>Missão</b><span>Facilitar o investimento de brasileiros no Paraguai, com segurança, transparência e suporte completo em todas as etapas.</span></div>
+        <div><i class="bi bi-eye"></i><b>Visão</b><span>Ser a principal ponte entre o empreendedorismo brasileiro e o mercado paraguaio.</span></div>
+        <div><i class="bi bi-gem"></i><b>Valores</b><span>Confiança, segurança, inovação, comprometimento e integração.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="noticias">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="kick">Notícias</div><h2>Paraguai e Brasil–Paraguai, atualizado automaticamente</h2><p>Manchetes das principais fontes, resumidas em português e atualizadas todos os dias, sem ninguém precisar postar.</p></div>
+      <div class="arrows"><button type="button" data-t="newsT" data-d="-1" aria-label="Anterior"><i class="bi bi-arrow-left"></i></button><button type="button" data-t="newsT" data-d="1" aria-label="Próximo"><i class="bi bi-arrow-right"></i></button></div>
+    </div>
+    <div class="ntools rv">
+      <div class="tabs lt" id="ntabs" role="tablist"><span class="pill"></span>
+        <button type="button" class="on" data-n="py" role="tab">Paraguai</button>
+        <button type="button" data-n="br" role="tab">Brasil–Paraguai</button>
+        <button type="button" data-n="art" role="tab">Artigos PENSA</button>
+      </div>
+      <span class="live"><i></i><span id="nstat">Atualização automática diária</span></span>
+      <button class="btn btn-ghost btn-sm2" type="button" id="nref"><i class="bi bi-arrow-clockwise"></i>Buscar notícias de hoje</button>
+    </div>
+    <div class="track" id="newsT"></div>
+    <p class="note" id="nnote"></p>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap faqg">
+    <div class="rv l">
+      <div class="kick">Perguntas frequentes</div>
+      <h2>Dúvidas comuns de quem vai para o Paraguai</h2>
+      <p class="note">Perguntas e respostas de exemplo, para validar ou ajustar.</p>
+      <button class="btn btn-red" type="button" data-chat style="margin-top:20px"><i class="bi bi-stars"></i>Perguntar outra coisa</button>
+    </div>
+    <div class="rv r" id="qa"></div>
+  </div>
+</section>
+
+<section class="band dk" id="contato">
+  <span class="blob a"></span>
+  <div class="wrap cg">
+    <div class="rv l">
+      <div class="kick">Contato</div>
+      <h2>Pronto para começar?</h2>
+      <p class="lead">Fale com a nossa equipe e vamos transformar suas ideias em realidade.</p>
+      <div class="wa">
+        <a href="https://wa.me/595973877007" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><div><b>WhatsApp Paraguai</b><span>+595 973 877007</span></div><i class="bi bi-arrow-up-right"></i></a>
+        <a href="https://wa.me/5518997797685" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><div><b>WhatsApp Brasil</b><span>+55 18 99779-7685</span></div><i class="bi bi-arrow-up-right"></i></a>
+        <a href="mailto:contato@passarellisa.com"><i class="bi bi-envelope m"></i><div><b>E-mail</b><span>contato@passarellisa.com</span></div><i class="bi bi-arrow-up-right"></i></a>
+      </div>
+      <div class="info">
+        <span><i class="bi bi-geo-alt-fill"></i>Av. Carlos Antonio López 140, Depto 410, 4º piso · Ciudad del Este</span>
+        <span><i class="bi bi-clock-fill"></i>Segunda a sexta, 9h às 18h</span>
+      </div>
+    </div>
+    <form id="f" class="frm rv r">
+      <h3>Envie uma mensagem</h3>
+      <div class="row2">
+        <label>Nome<input id="fn" autocomplete="name" required></label>
+        <label>Telefone<input id="fp" type="tel" inputmode="tel" autocomplete="tel"></label>
+      </div>
+      <label>E-mail<input id="fe" type="email" autocomplete="email" required></label>
+      <label>Assunto<input id="fs" placeholder="Ex.: abrir empresa, residência, fazenda"></label>
+      <label>Mensagem<textarea id="fm" rows="4" required></textarea></label>
+      <button class="btn btn-red" type="submit"><i class="bi bi-whatsapp"></i>Enviar pelo WhatsApp</button>
+      <p class="hint">A mensagem abre pronta no WhatsApp e o contato entra no painel como lead.</p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#inicio"><svg viewBox="0 0 88 48" aria-hidden="true" style="width:40px"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg><span><b>PENSA</b><small>CONNECTING IDEAS</small></span></a>
+    <nav aria-label="Rodapé"><a href="#servicos">Serviços</a><a href="#imoveis">Imóveis</a><a href="#noticias">Notícias</a><a href="#sobre">Sobre</a><a href="https://www.instagram.com/passarelli_sa/" target="_blank" rel="noopener"><i class="bi bi-instagram"></i>Instagram</a><a href="#painel"><i class="bi bi-lock"></i>Área administrativa</a></nav>
+    <span>© 2026 PENSA – Passarelli Empreendimentos e Negócios S/A</span>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Navegação rápida">
+  <a href="#inicio" data-s="inicio"><i class="bi bi-house"></i>Início</a>
+  <a href="#servicos" data-s="servicos"><i class="bi bi-grid"></i>Serviços</a>
+  <a class="zap" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Vim%20pelo%20site." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>WhatsApp</a>
+  <a href="#imoveis" data-s="imoveis"><i class="bi bi-house-heart"></i>Imóveis</a>
+  <button type="button" data-chat><i class="bi bi-stars"></i>Assistente</button>
+</nav>
+<div class="fabs">
+  <button class="fab ai" type="button" data-chat><span class="av"><svg viewBox="0 0 88 48"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#363F48"/></svg></span>Posso ajudar?</button>
+  <a class="fab" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Vim%20pelo%20site." target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+</div>
+</div>
+
+<!-- assistente -->
+<div class="offcanvas offcanvas-end chat" tabindex="-1" id="chat" aria-labelledby="chatT">
+  <div class="offcanvas-header">
+    <span class="av" style="background:var(--red)"><svg viewBox="0 0 88 48"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#363F48"/></svg></span>
+    <div><b id="chatT">Assistente PENSA</b><small>Online · responde em PT, ES e EN</small></div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+  </div>
+  <div class="offcanvas-body p-0 d-flex flex-column">
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <p class="cmode" id="cmode">Modo demonstração: respostas prontas sobre a PENSA.</p>
+    <form class="cin" id="cf"><input id="ci" placeholder="Escreva sua pergunta…" autocomplete="off" aria-label="Sua pergunta"><button type="submit" aria-label="Enviar"><i class="bi bi-send-fill"></i></button></form>
+  </div>
+</div>
+
+<!-- detalhes do imóvel -->
+<div class="modal fade" id="pm" tabindex="-1" aria-labelledby="pmT" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div id="pmC" class="carousel slide carousel-fade"><div class="carousel-inner" id="pmI"></div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#pmC" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span><span class="visually-hidden">Anterior</span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#pmC" data-bs-slide="next"><span class="carousel-control-next-icon"></span><span class="visually-hidden">Próxima</span></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between gap-3 align-items-start"><h3 id="pmT"></h3><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+        <div class="loc mt-2" id="pmL"></div>
+        <div class="facts mt-3" id="pmF"></div>
+        <p class="mdesc" id="pmD"></p>
+        <div class="prop" style="background:none"><div class="foot mt-3"><div class="price"><small>Preço</small><b id="pmP"></b></div><div><a class="btn btn-red" id="pmW" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Tenho interesse</a></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAINEL CRM -->
+<div class="pn" id="pn">
+  <div class="pnbar"><div class="wrap">
+    <a class="brand" href="#painel"><svg viewBox="0 0 88 48" aria-hidden="true"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg><span><b>PENSA</b><small>PAINEL</small></span></a>
+    <span class="tg">Demonstração</span>
+    <a class="bk" href="#imoveis"><i class="bi bi-box-arrow-up-right"></i>Ver site</a>
+  </div></div>
+
+  <form class="login" id="lg">
+    <div class="kick">Área administrativa</div>
+    <h2>Entrar no painel</h2>
+    <p>Na demonstração, qualquer e-mail e senha entram. Na versão final o acesso é protegido por login individual.</p>
+    <label>E-mail<input id="le" type="email" value="equipe@passarellisa.com" autocomplete="username"></label>
+    <label>Senha<input id="lp" type="password" value="demonstracao" autocomplete="current-password"></label>
+    <button class="btn btn-red" type="submit">Entrar<i class="bi bi-arrow-right"></i></button>
+  </form>
+
+  <div class="wrap pbody" id="pb" hidden>
+    <div class="pgrid">
+      <div class="side" role="tablist">
+        <button type="button" class="on" data-v="vi"><i class="bi bi-houses"></i>Imóveis</button>
+        <button type="button" data-v="vl"><i class="bi bi-person-lines-fill"></i>Leads <span id="lc">0</span></button>
+        <button type="button" data-v="vr"><i class="bi bi-arrow-counterclockwise"></i>Restaurar demo</button>
+      </div>
+      <div>
+        <div class="kpis" id="kp"></div>
+        <div class="card2" id="vi">
+          <div class="hd"><h3>Imóveis e fazendas</h3><button class="btn btn-red btn-sm2" type="button" id="nw"><i class="bi bi-plus-lg"></i>Novo imóvel</button></div>
+          <div class="plist" id="pl"></div>
+        </div>
+        <div class="card2" id="vl" hidden>
+          <div class="hd"><h3>Leads recebidos</h3><small class="text-muted">Contatos do formulário e cliques em "Tenho interesse"</small></div>
+          <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Data</th><th>Nome</th><th>Contato</th><th>Interesse</th><th>Origem</th></tr></thead><tbody id="ll"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="em" tabindex="-1" aria-labelledby="emT" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+      <form class="modal-content" id="ef">
+        <div class="modal-header"><h5 class="modal-title" id="emT">Novo imóvel</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+        <div class="modal-body">
+          <label>Título<input id="et" required placeholder="Ex.: Fazenda de soja em Itapúa"></label>
+          <div class="row2">
+            <label>Categoria<select id="ec"><option value="faz">Fazenda</option><option value="imo">Imóvel</option></select></label>
+            <label>Preço<input id="ep" placeholder="Ex.: USD 450.000 ou Sob consulta"></label>
+          </div>
+          <div class="acw"><label>Localização<input id="el" placeholder="Comece a digitar: ex. Encarnación" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="elList" aria-expanded="false"></label><ul class="acl" id="elList" role="listbox" aria-label="Sugestões de localização" hidden></ul><a class="gm" id="egm" href="#" target="_blank" rel="noopener" hidden><i class="bi bi-map"></i>Conferir no Google Maps</a></div>
+          <label>Destaques (um por linha: número e texto)<textarea id="eh" rows="3" placeholder="406 ha no total&#10;350 ha mecanizados"></textarea></label>
+          <label>Descrição<textarea id="ed" rows="4"></textarea></label>
+          <div class="ai-gen"><button class="btn btn-ghost btn-sm2" type="button" id="eai"><i class="bi bi-stars"></i>Melhorar descrição com IA</button></div>
+          <div><label for="eimg">Fotos</label>
+            <label class="drop" id="edrop"><i class="bi bi-images"></i><b>Toque para escolher ou arraste fotos</b><span>JPG ou PNG. A primeira foto é a capa.</span><input id="eimg" type="file" accept="image/*" multiple hidden></label>
+            <div class="thumbs mt-2" id="eth"></div>
+          </div>
+          <label class="chk"><input id="es" type="checkbox" checked>Publicado no site</label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-ghost btn-sm2" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-red btn-sm2" type="submit"><i class="bi bi-check-lg"></i>Salvar</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="tst" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+{
+const W='https://wa.me/595973877007?text=';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BS=window.bootstrap;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){say('Limite de armazenamento da demonstração atingido. Use fotos menores.');return false}}};
+const toast=$('#toast');let tt;const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),2800)};
+
+/* preloader */
+const pre=$('#pre');const hidePre=()=>pre.classList.add('off');addEventListener('load',()=>setTimeout(hidePre,350));setTimeout(hidePre,1800);
+
+/* dados */
+const SEED=[
+ {id:'nacunday',c:'faz',t:'Fazenda em Ñacunday',loc:'Distrito de Ñacunday, Alto Paraná',img:['img/n0.jpg','img/n1.jpg','img/n2.jpg','img/n3.jpg','img/n4.jpg'],f:[['406','ha no total'],['350','ha mecanizados'],['55','ha de floresta'],['5 km','de estradas internas']],d:'Esta propriedade ocupa 406 hectares, com equilíbrio entre produção agrícola e preservação ambiental. São 350 hectares mecanizados ideais para cultivo, e 55 hectares de floresta garantem privacidade, biodiversidade e sustentabilidade. Cerca de 5 km de estradas internas conectam toda a área. A eletricidade chega até a divisa sul. Não há cerca perimetral, o que dá flexibilidade para projetos futuros e expansão agrícola.',p:'USD 20.000 / hectare',pub:true},
+ {id:'santamonica',c:'imo',t:'Parque Industrial Santa Mónica',loc:'Hernandarias, Alto Paraná',img:['img/sm.jpg'],f:[['1.200 m²','por lote'],['24 h','de segurança'],['ANDE','subestação próxima']],d:'Empreendimento planejado com segurança 24 horas, próximo à subestação da ANDE, com administração de condomínio e aprovação legal. Lotes de 1.200 m², benefícios fiscais e condições especiais para subdivisão.',p:'Sob consulta',pub:true}
+];
+let props=store.get('pensa_props',null)||SEED.map(x=>({...x}));
+let leads=store.get('pensa_leads',[]);
+const saveProps=()=>store.set('pensa_props',props);
+const addLead=l=>{leads.unshift({...l,ts:Date.now()});store.set('pensa_leads',leads);renderPanel()};
+
+/* serviços */
+const svc=[
+ ['bi-person-vcard','Identidade paraguaia','Apoio completo para obter a residência provisória e permanente no Paraguai, com segurança e agilidade.'],
+ ['bi-car-front','Habilitação','Emissão da carteira de motorista paraguaia, com orientação em todas as etapas.'],
+ ['bi-building-add','Abertura de empresa','Estruturação e formalização do seu negócio, com acompanhamento jurídico e contábil desde o início.'],
+ ['bi-calculator','Contabilidade','Gestão contábil transparente e eficiente, alinhada às normas locais.'],
+ ['bi-shield-check','Suporte jurídico','Assessoria em direito empresarial e imobiliário, com proteção legal em todas as operações.'],
+ ['bi-percent','Lei de Maquila','Consultoria para aproveitar incentivos fiscais e ganhar competitividade no Paraguai.'],
+ ['bi-globe-americas','Importação e exportação','Suporte em operações de comércio exterior entre Brasil e Paraguai, de bens e equipamentos.']
+];
+const svcT=$('#svcT');
+svcT.innerHTML=svc.map(([i,t,d],k)=>`<article class="svc" style="--i:${k}"><div class="ic"><i class="bi ${i}"></i></div><h3>${t}</h3><p>${d}</p><a href="${W+encodeURIComponent('Olá! Gostaria de saber mais sobre: '+t)}" target="_blank" rel="noopener">Falar sobre este tema <i class="bi bi-arrow-right"></i></a></article>`).join('')+
+ `<article class="svc cta" style="--i:7"><div class="ic"><i class="bi bi-chat-heart"></i></div><h3>Não encontrou o que precisa?</h3><p>Conte o seu projeto para a assistente ou para a equipe e montamos a solução sob medida.</p><a href="#contato">Falar com a equipe <i class="bi bi-arrow-right"></i></a></article>`;
+const dots=$('#svcD');dots.innerHTML=[...svcT.children].map(()=>'<i></i>').join('');
+const syncDots=()=>{const w=svcT.children[0].offsetWidth+16;const k=Math.round(svcT.scrollLeft/w);[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===k))};
+svcT.addEventListener('scroll',syncDots,{passive:true});syncDots();
+if(matchMedia('(pointer:fine)').matches&&!RM)$$('.svc').forEach(c=>{c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.setProperty('--ry',(x*8)+'deg');c.style.setProperty('--rx',(-y*8)+'deg');c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')});c.addEventListener('pointerleave',()=>{c.style.setProperty('--ry','0deg');c.style.setProperty('--rx','0deg');c.style.setProperty('--mx','-300px')})});
+
+/* passos */
+const steps=[['bi-chat-dots','Conversa inicial','Você conta seu objetivo: empresa, residência, imóvel ou investimento.'],['bi-search','Diagnóstico','Analisamos o caso e indicamos o melhor caminho jurídico e tributário.'],['bi-gear','Execução','Cuidamos da documentação, registros e trâmites no Paraguai.'],['bi-graph-up-arrow','Acompanhamento','Seguimos ao seu lado na contabilidade e na gestão do negócio.']];
+$('#steps').innerHTML=steps.map(([i,t,d],k)=>`<div class="step" style="--i:${k}"><div class="ic"><i class="bi ${i}"></i></div><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+/* imóveis no site */
+let cat='all';
+const gmap=l=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l+', Paraguay');
+const factsHTML=f=>f.map(([a,b])=>`<span><b>${esc(a)}</b> ${esc(b)}</span>`).join('');
+const renderProps=()=>{
+ const list=props.filter(p=>p.pub);
+ $('#props').innerHTML=list.map(p=>`<article class="prop pop" data-c="${p.c}" ${cat!=='all'&&p.c!==cat?'hidden':''}>
+ <div class="gal"><div class="sl" data-id="${esc(p.id)}" tabindex="0">${(p.img.length?p.img:['img/hero.jpg']).map((m,j)=>`<img src="${esc(m)}" alt="${esc(p.t)}, foto ${j+1}" loading="lazy">`).join('')}</div>
+ <span class="tag">${p.c==='faz'?'Fazenda':'Imóvel'}</span>${SEED.some(s=>s.id===p.id)?'':'<span class="tag new">Novo</span>'}${p.img.length>1?`<span class="cnt">1 / ${p.img.length}</span><button class="gb p" type="button" data-g="-1" aria-label="Foto anterior"><i class="bi bi-chevron-left"></i></button><button class="gb n" type="button" data-g="1" aria-label="Próxima foto"><i class="bi bi-chevron-right"></i></button>`:''}</div>
+ <div class="body"><h3>${esc(p.t)}</h3><div class="loc"><i class="bi bi-geo-alt"></i><a href="${gmap(p.loc)}" target="_blank" rel="noopener">${esc(p.loc)}</a></div>
+ <div class="facts">${factsHTML(p.f)}</div>
+ <div class="foot"><div class="price"><small>Preço</small><b>${esc(p.p||'Sob consulta')}</b></div><div><button class="btn btn-ghost" type="button" data-det="${esc(p.id)}">Detalhes</button><a class="btn btn-red" href="${W+encodeURIComponent('Olá! Tenho interesse em: '+p.t+'. Poderia me enviar mais detalhes?')}" target="_blank" rel="noopener" data-int="${esc(p.id)}"><i class="bi bi-whatsapp"></i>Tenho interesse</a></div></div></div></article>`).join('')+
+ `<div class="empty"><i class="bi bi-bell"></i><b style="color:#fff;font-family:Poppins">Procurando algo específico?</b><span>Diga o que busca e avisamos quando surgir uma oportunidade.</span><a class="btn btn-line" href="#contato">Quero ser avisado</a></div>`;
+ $$('#props .sl').forEach(s=>{const c=s.parentNode.querySelector('.cnt');if(c)s.addEventListener('scroll',()=>{c.textContent=(Math.round(s.scrollLeft/s.clientWidth)+1)+' / '+s.children.length},{passive:true})});
+ const n=props.filter(p=>p.pub&&p.c==='faz').reduce((a,p)=>{const m=p.f.find(x=>/ha no total/.test(x[1]));return a+(m?parseInt(String(m[0]).replace(/\D/g,''))||0:0)},0);
+ const st=document.querySelector('.stats [data-s]');if(st)st.dataset.n=n||406;
+};
+renderProps();
+
+/* abas com pílula deslizante */
+const pill=t=>{const b=t.querySelector('button.on'),p=t.querySelector('.pill');if(b&&p){p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}};
+const tabsInit=(id,fn)=>{const t=$(id);t.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{t.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));pill(t);fn(b)}));pill(t);new ResizeObserver(()=>pill(t)).observe(t)};
+tabsInit('#ptabs',b=>{cat=b.dataset.c;renderProps()});
+
+/* modal de detalhes */
+const pmEl=$('#pm');const pm=BS?new BS.Modal(pmEl):null;
+const openDet=id=>{const p=props.find(x=>x.id===id);if(!p||!pm)return;
+ $('#pmI').innerHTML=(p.img.length?p.img:['img/hero.jpg']).map((m,j)=>`<div class="carousel-item${j?'':' active'}"><img src="${esc(m)}" alt="${esc(p.t)}, foto ${j+1}"></div>`).join('');
+ $('#pmC').querySelectorAll('.carousel-control-prev,.carousel-control-next').forEach(b=>b.hidden=p.img.length<2);
+ $('#pmT').textContent=p.t;$('#pmL').innerHTML='<i class="bi bi-geo-alt"></i><a href="'+gmap(p.loc)+'" target="_blank" rel="noopener">'+esc(p.loc)+'</a>';$('#pmF').innerHTML=factsHTML(p.f);$('#pmD').textContent=p.d;$('#pmP').textContent=p.p||'Sob consulta';
+ const w=$('#pmW');w.href=W+encodeURIComponent('Olá! Tenho interesse em: '+p.t+'. Poderia me enviar mais detalhes?');w.dataset.int=p.id;pm.show()};
+
+/* cliques gerais */
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-g]');if(g){const s=g.parentNode.querySelector('.sl');s.scrollBy({left:s.clientWidth*g.dataset.g,behavior:'smooth'})}
+ const t=e.target.closest('[data-t]');if(t){const s=$('#'+t.dataset.t);s.scrollBy({left:(s.children[0].offsetWidth+16)*t.dataset.d,behavior:'smooth'})}
+ const q=e.target.closest('[data-go]');if(q){setTimeout(()=>{const el=svcT.children[q.dataset.go];svcT.scrollTo({left:el.offsetLeft-svcT.offsetLeft-20,behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')},500)}
+ const d=e.target.closest('[data-det]');if(d)openDet(d.dataset.det);
+ const it=e.target.closest('[data-int]');if(it){const p=props.find(x=>x.id===it.dataset.int);addLead({n:'Visitante do site',ct:'via WhatsApp',i:p?p.t:'Imóvel',o:'Botão Tenho interesse'})}
+ const c=e.target.closest('[data-chat]');if(c)openChat();
+ const a=e.target.closest('[data-ask]');if(a){openChat();setTimeout(()=>ask(a.dataset.ask),350)}
+});
+$$('.track').forEach(s=>{s.tabIndex=0;s.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();s.scrollBy({left:(e.key==='ArrowRight'?1:-1)*s.children[0].offsetWidth,behavior:'smooth'})}})});
+
+/* faq */
+const qa=[['Brasileiro pode abrir empresa no Paraguai?','Sim. Cuidamos de toda a estruturação e formalização, com acompanhamento jurídico e contábil desde o início.'],['Como funciona a residência paraguaia?','Existe a residência provisória e a permanente. Orientamos e acompanhamos todo o processo, do envio dos documentos à emissão.'],['O que é a Lei de Maquila?','É um regime de incentivo fiscal para indústrias que produzem no Paraguai. Avaliamos se a sua operação pode se beneficiar.'],['Vocês ajudam na compra de fazendas e imóveis?','Sim. Apresentamos oportunidades e garantimos a segurança jurídica da aquisição até a gestão do bem.'],['Preciso estar no Paraguai para começar?','Não. O primeiro contato e o diagnóstico podem ser feitos pelo WhatsApp, em português.']];
+$('#qa').innerHTML=qa.map(([q,a],i)=>`<details class="qa"${i?'':' open'}><summary>${q}<i class="bi bi-plus-lg"></i></summary><p>${a}</p></details>`).join('');
+$$('.qa').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('.qa').forEach(o=>o!==d&&(o.open=false))}));
+
+/* notícias */
+const NEX={
+ py:[['bi-graph-up-arrow','Economia','Indicadores da economia paraguaia: o que acompanhar no próximo trimestre','Exemplo de resumo automático de uma matéria sobre inflação, câmbio e crescimento no Paraguai.','Fonte paraguaia'],['bi-buildings','Mercado imobiliário','Ciudad del Este e Alto Paraná no radar de investidores','Exemplo de resumo sobre lançamentos e demanda por imóveis comerciais na região.','Fonte paraguaia'],['bi-tree','Agronegócio','Safra de soja e milho: panorama da produção no país','Exemplo de resumo sobre a safra, preços e exportações do agro paraguaio.','Fonte paraguaia']],
+ br:[['bi-arrow-left-right','Comércio bilateral','Brasil e Paraguai discutem novas medidas para a fronteira','Exemplo de resumo sobre acordos comerciais e logística entre os dois países.','Fonte brasileira'],['bi-lightning-charge','Energia','Itaipu: o que muda para empresas dos dois lados','Exemplo de resumo sobre tarifas e energia para a indústria.','Fonte binacional'],['bi-truck','Logística','Ponte e corredores rodoviários: impacto para exportadores','Exemplo de resumo sobre infraestrutura entre Brasil e Paraguai.','Fonte brasileira']],
+ art:[['img/b1.jpg','15 de julho de 2024','Como a nova lei de incentivos fiscais pode beneficiar sua empresa','Analisamos as principais mudanças na legislação e como aproveitá-las para otimizar sua carga tributária.','PENSA'],['img/b2.jpg','10 de julho de 2024','Oportunidades de investimento no setor imobiliário paraguaio','O mercado imobiliário no Paraguai continua aquecido. Descubra as regiões mais promissoras.','PENSA'],['img/b3.jpg','5 de julho de 2024','5 dicas essenciais para uma exportação de sucesso','Confira nossas dicas para garantir um processo sem complicações, da documentação à logística.','PENSA']]
+};
+let ntab='py',live={};
+const nT=$('#newsT');
+const renderNews=()=>{
+ if(live[ntab]){nT.innerHTML=live[ntab].map(n=>`<a class="news" href="${esc(n.url)}" target="_blank" rel="noopener"><div class="im ${ntab}"><i class="bi bi-newspaper"></i></div><div class="bd"><div class="mt"><b>${esc(n.tema||'Notícia')}</b><span>${esc(n.data||'')}</span></div><h3>${esc(n.titulo)}</h3><p>${esc(n.resumo)}</p><span class="src">${esc(n.fonte||'Ler na fonte')} <i class="bi bi-arrow-up-right"></i></span></div></a>`).join('');$('#nnote').textContent='Resumos gerados por IA a partir das fontes indicadas. Toque para ler a matéria original.';return}
+ const L=NEX[ntab];
+ nT.innerHTML=L.map(([i,a,t,x,s])=>ntab==='art'?`<a class="news" href="#noticias"><div class="im"><img src="${i}" alt="" loading="lazy"></div><div class="bd"><div class="mt"><b>${a}</b></div><h3>${t}</h3><p>${x}</p><span class="src">Ler artigo <i class="bi bi-arrow-right"></i></span></div></a>`:`<a class="news" href="#noticias"><div class="im ${ntab}"><i class="bi ${i}"></i></div><div class="bd"><div class="mt"><span class="ex">Exemplo</span><b>${a}</b><span>atualizado hoje</span></div><h3>${t}</h3><p>${x}</p><span class="src">${s} <i class="bi bi-arrow-up-right"></i></span></div></a>`).join('');
+ $('#nnote').textContent=ntab==='art'?'Artigos escritos pela equipe da PENSA.':'Os cartões marcados como exemplo mostram o formato. No site final, as notícias chegam sozinhas de fontes reais todos os dias.';
+ nT.scrollLeft=0;
+};
+tabsInit('#ntabs',b=>{ntab=b.dataset.n;$('#nref').hidden=ntab==='art';renderNews()});
+renderNews();
+
+/* IA (Claude quando disponível, senão respostas prontas) */
+let ai=null,canSearch=false;
+const cl=window.claude;
+if(cl&&cl.use)cl.use('sample').then(async s=>{ai=s;if(s){$('#cmode').textContent='Respostas geradas por IA. Confirme valores e prazos com a equipe.';try{canSearch=!!(await s.limits()).webSearch}catch(e){}}}).catch(()=>{});
+
+$('#nref').addEventListener('click',async()=>{
+ const b=$('#nref');
+ if(!ai||!canSearch){say('Na versão final isso roda sozinho todo dia. Aqui a busca ao vivo precisa da IA conectada.');return}
+ b.disabled=true;$('#nstat').textContent='Buscando notícias…';nT.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+ const tema=ntab==='py'?'o Paraguai (economia, negócios, agronegócio, imóveis, política econômica)':'a relação Brasil–Paraguai (comércio, fronteira, Itaipu, investimentos, logística)';
+ try{
+  const r=await ai.json(`Busque na web as 6 notícias mais recentes e relevantes sobre ${tema}, de veículos jornalísticos reais. Para cada uma, responda em português do Brasil. Devolva só um array JSON de objetos {"titulo","resumo" (até 30 palavras),"tema" (1-2 palavras),"fonte" (nome do veículo),"data" (como publicada),"url" (link https da matéria)}.`,{webSearch:true,modelTier:'default'});
+  const arr=(Array.isArray(r)?r:r?.noticias||[]).filter(n=>n&&n.titulo&&/^https:\/\//.test(n.url||'')).slice(0,6);
+  if(!arr.length)throw 0;live[ntab]=arr;$('#nstat').textContent='Atualizado agora';
+ }catch(e){$('#nstat').textContent='Atualização automática diária';say('Não foi possível buscar agora. Mostrando o formato de exemplo.')}
+ b.disabled=false;renderNews();
+});
+
+/* chat */
+const chatEl=$('#chat');let oc=null;
+const placeChat=()=>{chatEl.classList.toggle('offcanvas-bottom',innerWidth<700);chatEl.classList.toggle('offcanvas-end',innerWidth>=700)};
+placeChat();addEventListener('resize',placeChat);
+if(BS)oc=new BS.Offcanvas(chatEl);
+const msgs=$('#msgs');const hist=[];
+const bubble=(who,text,acts)=>{const m=document.createElement('div');m.className='msg '+who;const t=document.createElement('div');t.textContent=text;m.appendChild(t);if(acts){const a=document.createElement('div');a.className='acts';a.innerHTML=acts;m.appendChild(a)}msgs.appendChild(m);msgs.scrollTop=msgs.scrollHeight;return t};
+let greeted=false;
+const openChat=()=>{if(!oc){say('A assistente abre aqui.');return}oc.show();if(!greeted){greeted=true;bubble('a','Olá! Sou a assistente virtual da PENSA. Escreva sua dúvida do seu jeito, em português, español ou English: serviços, residência, empresas, imóveis e fazendas. Como posso ajudar?')}setTimeout(()=>$('#ci').focus(),400)};
+const waAct=q=>`<a href="${W+encodeURIComponent('Olá! Vim pela assistente do site. '+q)}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Falar com a equipe</a>`;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const KB=[
+ [/resid|identidad|cedula|morar|vivir|radicac/, 'Para morar no Paraguai, o caminho começa pela residência provisória e depois a permanente. A PENSA orienta sobre os documentos e acompanha todo o processo até a emissão da identidade paraguaia.'],
+ [/empresa|abrir|sociedad|negocio|cnpj|ruc/, 'Cuidamos da abertura da sua empresa no Paraguai de ponta a ponta: estruturação, formalização e acompanhamento jurídico e contábil desde o início. Os custos dependem do tipo de empresa, por isso a equipe faz um diagnóstico gratuito pelo WhatsApp.'],
+ [/maquila/, 'A Lei de Maquila é um regime de incentivo fiscal para indústrias que produzem no Paraguai, normalmente para exportação. A PENSA avalia se a sua operação pode se beneficiar e cuida de todo o enquadramento.'],
+ [/habilita|carteira|licencia|motorista/, 'Ajudamos na emissão da carteira de motorista paraguaia, com orientação em todas as etapas.'],
+ [/contab|imposto|tribut|fiscal|impuesto/, 'Oferecemos gestão contábil e tributária alinhada às normas paraguaias, buscando eficiência fiscal com segurança.'],
+ [/importa|exporta|comercio exterior|aduana/, 'Damos suporte em operações de importação e exportação de bens e equipamentos entre Brasil e Paraguai.'],
+ [/onde|endereco|direccion|escritorio|oficina|horario/, 'Nosso escritório fica na Av. Carlos Antonio López 140, Depto 410, 4º piso, em Ciudad del Este. Atendemos de segunda a sexta, das 9h às 18h.'],
+ [/espanol|spanish|english|ingles|idioma|hablan/, 'Sim! Atendemos em português, español e English. ¡Puede escribir en español cuando quiera!'],
+ [/preco|valor|custa|cuanto|precio|price/, 'Os valores dependem de cada caso. A equipe envia um orçamento sem compromisso pelo WhatsApp.']
+];
+const propsText=()=>props.filter(p=>p.pub).map(p=>`${p.t} (${p.c==='faz'?'fazenda':'imóvel'}, ${p.loc}) — ${p.f.map(x=>x.join(' ')).join(', ')}. Preço: ${p.p||'sob consulta'}.`).join('\n');
+const fallback=q=>{const n=norm(q);
+ if(/imove|fazend|terren|propriedad|lote|campo|finca|hectar|venda|venta/.test(n)){const L=props.filter(p=>p.pub);return{t:'No momento temos '+L.length+' oportunidade'+(L.length>1?'s':'')+' publicada'+(L.length>1?'s':'')+':\n\n'+L.map(p=>'• '+p.t+' — '+p.loc+'. '+p.p).join('\n')+'\n\nQuer ver os detalhes de alguma?',a:L.map(p=>`<a class="lt" href="#imoveis" data-det="${esc(p.id)}">${esc(p.t)}</a>`).join('')+waAct('Tenho interesse em imóveis.')}}
+ const k=KB.find(([r])=>r.test(n));
+ return{t:k?k[1]+'\n\nQuer que eu chame a equipe para continuar?':'Boa pergunta! Para essa, o melhor é falar direto com a nossa equipe, que responde rapidinho pelo WhatsApp.',a:waAct(q)}};
+const SYS=()=>`Você é a assistente virtual do site da PENSA – Passarelli Empreendimentos e Negócios S/A, empresa com sede em Ciudad del Este (Paraguai) fundada por brasileiros, que conecta brasileiros a oportunidades no Paraguai.
+Serviços: identidade paraguaia (residência provisória e permanente), habilitação (carteira de motorista paraguaia), abertura de empresa, contabilidade, suporte jurídico para empresas e imóveis, benefícios fiscais (Lei de Maquila), importação e exportação entre Brasil e Paraguai, imóveis e fazendas.
+Contato: WhatsApp Paraguai +595 973 877007, WhatsApp Brasil +55 18 99779-7685, e-mail contato@passarellisa.com. Endereço: Av. Carlos Antonio López 140, Depto 410, 4º piso, Ciudad del Este. Horário: segunda a sexta, 9h às 18h.
+Imóveis publicados agora:\n${propsText()}
+Regras: responda no idioma do visitante (português, espanhol ou inglês), em até 90 palavras, tom cordial e profissional, sem markdown. Não invente preços, prazos, taxas ou exigências legais específicas: diga que a equipe confirma no atendimento. Quando fizer sentido, convide a falar com a equipe pelo WhatsApp.`;
+let busy=false;
+const ask=async q=>{q=q.trim();if(!q||busy)return;busy=true;bubble('u',q);hist.push({role:'user',content:q});
+ const t=bubble('a','');t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+ let answer='',acts=waAct(q);
+ if(ai){try{const conv=hist.map(h=>(h.role==='user'?'Visitante: ':'Assistente: ')+h.content).join('\n');
+   const r=await ai(SYS()+'\n\nConversa até agora:\n'+conv+'\n\nResponda à última mensagem do visitante.',{cache:false,modelTier:'default',onText:({text})=>{t.textContent=text;msgs.scrollTop=msgs.scrollHeight}});answer=r.text}
+  catch(e){if(e&&e.code==='not_granted'){ai=null;$('#cmode').textContent='Modo demonstração: respostas prontas sobre a PENSA.'}answer=''}}
+ if(!answer){await new Promise(r=>setTimeout(r,RM?0:700));const f=fallback(q);answer=f.t;acts=f.a}
+ t.textContent=answer;const a=document.createElement('div');a.className='acts';a.innerHTML=acts;t.parentNode.appendChild(a);
+ hist.push({role:'assistant',content:answer});msgs.scrollTop=msgs.scrollHeight;busy=false};
+$('#cf').addEventListener('submit',e=>{e.preventDefault();const i=$('#ci');ask(i.value);i.value=''});
+msgs.addEventListener('click',e=>{if(e.target.closest('[data-det]'))oc&&oc.hide()});
+
+/* animações de rolagem */
+const count=el=>{const n=+el.dataset.n,s=el.dataset.s||'';if(RM){el.textContent=n+s;return}const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1400),v=Math.round(n*(1-Math.pow(1-k,3)));el.textContent=v.toLocaleString('pt-BR')+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');x.target.querySelectorAll('[data-n]').forEach(e=>{if(!isNaN(+e.dataset.n))count(e)});io.unobserve(x.target)}}),{threshold:.15});
+$$('.rv,.stg,.steps,#aidemo').forEach(el=>io.observe(el));
+const links=$$('[data-s]');
+const spy=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting)links.forEach(l=>l.classList.toggle('on',l.dataset.s===x.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+['inicio','servicos','imoveis','noticias','sobre','contato'].forEach(id=>spy.observe(document.getElementById(id)));
+const top=$('#top'),prog=$('#prog'),hpic=$('#hpic'),blobs=$$('.hero [data-px]');let ticking=false;
+const onScroll=()=>{const y=scrollY,h=document.documentElement.scrollHeight-innerHeight;top.classList.toggle('on',y>10);prog.style.width=(h>0?y/h*100:0)+'%';if(!RM&&y<900){hpic.style.translate=`0 ${y*.12}px`;blobs.forEach(b=>b.style.translate=`0 ${y*b.dataset.px/100}px`)}ticking=false};
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});
+if(!RM&&matchMedia('(pointer:fine)').matches)$('.hero').addEventListener('pointermove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;blobs.forEach(b=>b.style.transform=`translate(${x*b.dataset.px}px,${y*b.dataset.px}px)`)});
+
+const rot=$$('#rot span');let ri=0;
+if(!RM)setInterval(()=>{rot[ri].classList.remove('on');ri=(ri+1)%rot.length;rot[ri].classList.add('on')},2400);
+
+$$('.lang button').forEach(b=>b.addEventListener('click',()=>{$$('.lang button').forEach(x=>x.classList.toggle('on',x===b));if(b.textContent!=='PT')say('No site final todo o conteúdo muda para '+(b.textContent==='ES'?'espanhol':'inglês')+'. A assistente já responde em '+(b.textContent==='ES'?'espanhol':'inglês')+'.')}));
+
+$('#f').addEventListener('submit',e=>{e.preventDefault();
+ const v=id=>document.getElementById(id).value.trim();
+ let m='Olá! Gostaria de um contato através do site.\n\n*Nome:* '+v('fn')+'\n*E-mail:* '+v('fe');
+ if(v('fp'))m+='\n*Telefone:* '+v('fp');if(v('fs'))m+='\n*Assunto:* '+v('fs');m+='\n\n*Mensagem:*\n'+v('fm');
+ addLead({n:v('fn'),ct:[v('fe'),v('fp')].filter(Boolean).join(' · '),i:v('fs')||v('fm').slice(0,60),o:'Formulário do site'});
+ const a=document.createElement('a');a.href=W+encodeURIComponent(m);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ say('Abrindo o WhatsApp com a sua mensagem…');e.target.reset();
+});
+
+/* ===== PAINEL CRM ===== */
+let logged=false,view='vi',editing=null,imgs=[];
+const route=()=>{const adm=location.hash==='#painel';document.body.classList.toggle('admin',adm);if(adm){scrollTo(0,0);renderPanel()}};
+addEventListener('hashchange',route);route();
+$('#lg').addEventListener('submit',e=>{e.preventDefault();logged=true;$('#lg').hidden=true;$('#pb').hidden=false;renderPanel();say('Bem-vindo ao painel da PENSA')});
+$$('.side button').forEach(b=>b.addEventListener('click',()=>{
+ if(b.dataset.v==='vr'){props=SEED.map(x=>({...x}));leads=[];saveProps();store.set('pensa_leads',leads);renderProps();renderPanel();say('Demonstração restaurada');return}
+ view=b.dataset.v;$$('.side button').forEach(x=>x.classList.toggle('on',x===b));$('#vi').hidden=view!=='vi';$('#vl').hidden=view!=='vl'}));
+const fmtD=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function renderPanel(){
+ $('#lc').textContent=leads.length;
+ const pub=props.filter(p=>p.pub);
+ $('#kp').innerHTML=[[props.length,'imóveis cadastrados'],[pub.length,'publicados no site'],[props.filter(p=>p.c==='faz').length,'fazendas'],[leads.length,'leads recebidos']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ $('#pl').innerHTML=props.length?props.map(p=>`<div class="prow"><img src="${esc(p.img[0]||'img/hero.jpg')}" alt=""><div><b>${esc(p.t)}</b><small>${p.c==='faz'?'Fazenda':'Imóvel'} · ${esc(p.loc)} · ${esc(p.p||'Sob consulta')}</small></div><button type="button" class="st ${p.pub?'pub':'draft'}" data-tog="${esc(p.id)}" title="Alternar publicação">${p.pub?'Publicado':'Rascunho'}</button><div class="ac"><button type="button" class="ib" data-ed="${esc(p.id)}" aria-label="Editar"><i class="bi bi-pencil"></i></button><a class="ib" href="#imoveis" aria-label="Ver no site"><i class="bi bi-eye"></i></a><button type="button" class="ib del" data-rm="${esc(p.id)}" aria-label="Excluir"><i class="bi bi-trash"></i></button></div></div>`).join(''):'<p class="text-muted">Nenhum imóvel cadastrado. Toque em "Novo imóvel".</p>';
+ $('#ll').innerHTML=leads.length?leads.map(l=>`<tr><td data-l="Data">${fmtD(l.ts)}</td><td data-l="Nome">${esc(l.n)}</td><td data-l="Contato">${esc(l.ct)}</td><td data-l="Interesse">${esc(l.i)}</td><td data-l="Origem">${esc(l.o)}</td></tr>`).join(''):'<tr><td colspan="5" class="text-muted">Ainda sem leads. Envie o formulário de contato ou toque em "Tenho interesse" no site para ver aparecer aqui.</td></tr>';
+}
+const emEl=$('#em');const em=BS?new BS.Modal(emEl):null;
+const thumbs=()=>{$('#eth').innerHTML=imgs.map((m,j)=>`<div><img src="${esc(m)}" alt="Foto ${j+1}"><button type="button" data-ri="${j}" aria-label="Remover foto">×</button></div>`).join('')};
+const openEdit=p=>{editing=p?p.id:null;$('#emT').textContent=p?'Editar imóvel':'Novo imóvel';
+ $('#et').value=p?.t||'';$('#ec').value=p?.c||'faz';$('#ep').value=p?.p||'';$('#el').value=p?.loc||'';$('#eh').value=(p?.f||[]).map(x=>x.join(' ')).join('\n');$('#ed').value=p?.d||'';$('#es').checked=p?p.pub:true;imgs=[...(p?.img||[])];thumbs();em&&em.show()};
+/* autocompletar localização */
+const DEP={
+ 'Capital':`Asunción`,
+ 'Alto Paraná':`Ciudad del Este|Presidente Franco|Hernandarias|Minga Guazú|Santa Rita|Ñacunday|Domingo Martínez de Irala|Doctor Juan León Mallorquín|Itakyry|Juan E. O'Leary|Yguazú|Los Cedrales|San Cristóbal|Naranjal|Santa Rosa del Monday|Minga Porá|Mbaracayú|San Alberto|Iruña|Santa Fe del Paraná|Tavapy|Doctor Raúl Peña`,
+ 'Itapúa':`Encarnación|Bella Vista|Cambyretá|Capitán Meza|Capitán Miranda|Nueva Alborada|Carmen del Paraná|Coronel Bogado|Carlos Antonio López|Natalio|Fram|General Artigas|General Delgado|Hohenau|Jesús|José Leandro Oviedo|Obligado|Mayor Julio D. Otaño|San Cosme y Damián|San Pedro del Paraná|San Rafael del Paraná|Trinidad|Edelira|Tomás Romero Pereira|Alto Verá|La Paz|Yatytay|San Juan del Paraná|Pirapó|Itapúa Poty`,
+ 'Central':`San Lorenzo|Luque|Capiatá|Lambaré|Fernando de la Mora|Limpio|Ñemby|Mariano Roque Alonso|Itauguá|Villa Elisa|Areguá|Itá|Guarambaré|Nueva Italia|San Antonio|Villeta|Ypacaraí|Ypané|J. Augusto Saldívar`,
+ 'Canindeyú':`Salto del Guairá|Curuguaty|Corpus Christi|Villa Ygatimí|Itanará|Ypejhú|Francisco Caballero Álvarez|Katueté|La Paloma del Espíritu Santo|Nueva Esperanza|Yasy Cañy|Ybyrarobaná|Yby Pytã|Maracaná|Puerto Adela`,
+ 'Amambay':`Pedro Juan Caballero|Bella Vista Norte|Capitán Bado|Zanja Pytã|Karapaí`,
+ 'Caaguazú':`Coronel Oviedo|Caaguazú|Carayaó|Doctor Cecilio Báez|Santa Rosa del Mbutuy|Doctor Juan Manuel Frutos|Repatriación|Nueva Londres|San Joaquín|San José de los Arroyos|Yhú|Doctor J. Eulogio Estigarribia|R. I. 3 Corrales|Raúl Arsenio Oviedo|José Domingo Ocampos|Mariscal Francisco Solano López|La Pastora|3 de Febrero|Simón Bolívar|Vaquería|Tembiaporá|Nueva Toledo`,
+ 'San Pedro':`San Pedro de Ycuamandiyú|San Estanislao|Antequera|Choré|General Elizardo Aquino|Itacurubí del Rosario|Lima|Nueva Germania|San Pablo|Tacuatí|Unión|25 de Diciembre|Villa del Rosario|General Francisco Isidoro Resquín|Yataity del Norte|Guayaibí|Capiibary|Santa Rosa del Aguaray|Yrybucuá|Liberación|San Vicente Pancholo|San José del Rosario`,
+ 'Concepción':`Concepción|Belén|Horqueta|Loreto|San Carlos del Apa|San Lázaro|Yby Yaú|Azotey|Sargento José Félix López|San Alfredo|Paso Barreto|Arroyito`,
+ 'Cordillera':`Caacupé|San Bernardino|Altos|Arroyos y Esteros|Atyrá|Caraguatay|Emboscada|Eusebio Ayala|Isla Pucú|Itacurubí de la Cordillera|Juan de Mena|Loma Grande|Mbocayaty del Yhaguy|Nueva Colombia|Piribebuy|Primero de Marzo|Santa Elena|Tobatí|Valenzuela|San José Obrero`,
+ 'Guairá':`Villarrica|Borja|Coronel Martínez|Félix Pérez Cardozo|Garay|Independencia|Itapé|Iturbe|José Fassardi|Mbocayaty|Natalicio Talavera|Ñumí|San Salvador|Yataity|Doctor Bottrell|Paso Yobái|Tebicuary`,
+ 'Caazapá':`Caazapá|Abaí|Buena Vista|Doctor Moisés S. Bertoni|General Higinio Morínigo|Maciel|San Juan Nepomuceno|Tavaí|Yegros|Yuty|Tres de Mayo`,
+ 'Misiones':`San Juan Bautista|Ayolas|San Ignacio|San Miguel|San Patricio|Santa María|Santa Rosa|Santiago|Villa Florida|Yabebyry`,
+ 'Paraguarí':`Paraguarí|Acahay|Caapucú|Caballero|Carapeguá|Escobar|La Colmena|Mbuyapey|Pirayú|Quiindy|Quyquyhó|San Roque González de Santa Cruz|Sapucai|Tebicuarymí|Yaguarón|Ybycuí|Ybytymí|María Antonia`,
+ 'Ñeembucú':`Pilar|Alberdi|Cerrito|Desmochados|General José Eduvigis Díaz|Guazú Cuá|Humaitá|Isla Umbú|Laureles|Mayor José J. Martínez|Paso de Patria|San Juan Bautista del Ñeembucú|Tacuaras|Villa Franca|Villa Oliva|Villalbín`,
+ 'Presidente Hayes':`Villa Hayes|Benjamín Aceval|Puerto Pinasco|Nanawa|José Falcón|Teniente Primero Manuel Irala Fernández|Teniente Esteban Martínez|General José María Bruguez`,
+ 'Boquerón':`Filadelfia|Loma Plata|Mariscal Estigarribia|Boquerón`,
+ 'Alto Paraguay':`Fuerte Olimpo|Puerto Casado|Bahía Negra|Carmelo Peralta`
+};
+const LOC=Object.entries(DEP).flatMap(([d,l])=>l.split('|').map(n=>({n,d,k:norm(n),s:norm(n+' '+d)})));
+const elI=$('#el'),acl=$('#elList');let acItems=[],acK=-1,acT,acSkip=false,acSeq=0;
+const hl=(t,q)=>{const i=q?norm(t).indexOf(q):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+const acClose=()=>{acSeq++;acl.hidden=true;acl.innerHTML='';acItems=[];acK=-1;elI.setAttribute('aria-expanded','false');elI.removeAttribute('aria-activedescendant')};
+const acDraw=q=>{acl.innerHTML=acItems.map((it,j)=>`<li role="option" id="ac${j}" data-j="${j}" class="${j===acK?'on':''}">${it.free?`<i class="bi bi-pencil"></i><span><b>Usar “${esc(it.n)}”</b><small>Endereço digitado</small></span>`:`<i class="bi bi-geo-alt-fill"></i><span><b>${hl(it.n,q)}</b>${it.d?`<small>${esc(it.d==='Capital'?'Capital do Paraguai':it.d+', Paraguai')}</small>`:''}</span>`}</li>`).join('')+'<li class="gf" aria-hidden="true"><span>Sugestões de endereço</span><span>Versão final: Google Maps</span></li>';acl.hidden=false;elI.setAttribute('aria-expanded','true')};
+const acShow=()=>{const raw=elI.value.trim(),q=norm(raw);if(q.length<2){acClose();return}
+ const w=q.split(/[\s,]+/).filter(Boolean);
+ acItems=LOC.filter(x=>w.every(t=>x.s.includes(t))).map(x=>({...x,r:x.k.startsWith(w[0])?0:x.k.includes(w[0])?1:2})).sort((a,b)=>a.r-b.r||a.n.localeCompare(b.n)).slice(0,8).map(x=>({n:x.n,d:x.d}));
+ if(!acItems.length)acItems.push({free:1,n:raw});
+ acK=-1;acDraw(w[0])};
+const acGm=()=>{const v=elI.value.trim(),g=$('#egm');g.hidden=!v;g.href=gmap(v)};
+const acAI=async q=>{const my=++acSeq;acl.innerHTML='<li class="ld"><span class="typing"><i></i><i></i><i></i></span>Procurando endereços…</li>';
+ try{const r=await ai.json(`Sugira até 6 localizações reais no Paraguai ou no Brasil que correspondam ao texto "${q}" digitado no cadastro de um imóvel. Use o formato "Bairro ou local, Cidade/Distrito, Departamento ou Estado". Não invente lugares. Devolva só um array JSON de strings.`,{webSearch:canSearch,modelTier:'default'});
+  if(my!==acSeq)return;const arr=(Array.isArray(r)?r:r?.sugestoes||[]).filter(s=>typeof s==='string'&&s.trim()).slice(0,6);if(!arr.length)throw 0;
+  acItems=arr.map(s=>({n:s.trim(),d:'',ia:1}));acK=-1;acDraw('')}
+ catch(e){if(my===acSeq)acl.innerHTML='<li class="ld">Nenhuma sugestão encontrada. Pode digitar o endereço livremente.</li>'}};
+const acPick=j=>{const it=acItems[j];if(!it)return;if(it.free){acClose();acGm();return}
+ acSkip=true;elI.value=it.d&&it.d!=='Capital'?it.n+', '+it.d:it.n;elI.dispatchEvent(new Event('input',{bubbles:true}));acClose();acGm()};
+elI.addEventListener('input',()=>{acGm();if(acSkip){acSkip=false;return}clearTimeout(acT);acT=setTimeout(acShow,120)});
+elI.addEventListener('focus',()=>{if(elI.value.trim().length>=2)acShow()});
+elI.addEventListener('keydown',e=>{if(acl.hidden||!acItems.length)return;const n=acItems.length;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();acK=(acK+(e.key==='ArrowDown'?1:-1)+n)%n;[...acl.children].forEach((li,j)=>{li.classList.toggle('on',j===acK);li.setAttribute('aria-selected',j===acK)});elI.setAttribute('aria-activedescendant','ac'+acK);acl.children[acK]?.scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'&&acK>=0){e.preventDefault();acPick(acK)}
+ else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();acClose()}});
+elI.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==elI)acClose()},150));
+acl.addEventListener('pointerdown',e=>e.preventDefault());
+acl.addEventListener('click',e=>{const li=e.target.closest('[data-j]');if(li)acPick(+li.dataset.j)});
+emEl.addEventListener('hidden.bs.modal',acClose);
+emEl.addEventListener('show.bs.modal',acGm);
+$('#nw').addEventListener('click',()=>openEdit(null));
+$('#pl').addEventListener('click',e=>{
+ const ed=e.target.closest('[data-ed]');if(ed)openEdit(props.find(p=>p.id===ed.dataset.ed));
+ const tg=e.target.closest('[data-tog]');if(tg){const p=props.find(x=>x.id===tg.dataset.tog);p.pub=!p.pub;saveProps();renderProps();renderPanel();say(p.pub?'Publicado no site':'Movido para rascunho')}
+ const rm=e.target.closest('[data-rm]');if(rm){const p=props.find(x=>x.id===rm.dataset.rm);if(rm.dataset.ok){props=props.filter(x=>x!==p);saveProps();renderProps();renderPanel();say('Imóvel excluído')}else{rm.dataset.ok=1;rm.innerHTML='<i class="bi bi-check-lg"></i>';rm.style.background='var(--red)';rm.style.color='#fff';say('Toque de novo para confirmar a exclusão');setTimeout(()=>{if(rm.isConnected){delete rm.dataset.ok;rm.innerHTML='<i class="bi bi-trash"></i>';rm.style.background='';rm.style.color=''}},3000)}}
+});
+$('#eth').addEventListener('click',e=>{const b=e.target.closest('[data-ri]');if(b){imgs.splice(+b.dataset.ri,1);thumbs()}});
+const shrink=f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=r.result};r.readAsDataURL(f)});
+const addFiles=async fl=>{for(const f of fl){if(!f.type.startsWith('image/'))continue;const d=await shrink(f);if(d)imgs.push(d)}thumbs()};
+$('#eimg').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const dz=$('#edrop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('ov')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('ov')}));dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('#eai').addEventListener('click',async()=>{const b=$('#eai');
+ const base=[$('#et').value,$('#el').value,$('#eh').value,$('#ed').value].filter(Boolean).join('\n');
+ if(!base){say('Preencha título e destaques primeiro');return}
+ if(!ai){say('Na versão final a IA reescreve a descrição em segundos. Aqui ela precisa estar conectada.');return}
+ b.disabled=true;b.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+ try{const r=await ai('Escreva uma descrição de anúncio imobiliário em português do Brasil, profissional e atraente, com no máximo 80 palavras, sem inventar dados que não estejam aqui e sem markdown:\n'+base,{cache:false,modelTier:'default',onText:({text})=>{$('#ed').value=text}});$('#ed').value=r.text}catch(e){say('Não foi possível gerar agora')}
+ b.disabled=false;b.innerHTML='<i class="bi bi-stars"></i>Melhorar descrição com IA'});
+$('#ef').addEventListener('submit',e=>{e.preventDefault();
+ const f=$('#eh').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(\S+(?:\s(?:ha|km|m²|m2|h))?)\s+(.*)$/);return m?[m[1],m[2]]:[s,'']});
+ const data={c:$('#ec').value,t:$('#et').value.trim(),loc:$('#el').value.trim(),p:$('#ep').value.trim()||'Sob consulta',f,d:$('#ed').value.trim(),img:imgs,pub:$('#es').checked};
+ if(editing){Object.assign(props.find(p=>p.id===editing),data)}else{props.unshift({id:'p'+Date.now(),...data})}
+ if(!saveProps())return;renderProps();renderPanel();em&&em.hide();say(data.pub?'Salvo e publicado no site':'Salvo como rascunho')});
+}
+</script>
+
+</body>
+</html>
