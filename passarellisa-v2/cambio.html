@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PENSA · Câmbio Paraguai</title>
+<meta name="description" content="Prévia de uma aba de câmbio para um site de serviços empresariais no Paraguai. Mostra a cotação do dia de dólar, real e guaraní, um gráfico dos últimos 30 dias, um conversor e uma tabela com dólar, real e ouro. Visual grafite e vermelho, parecido com um painel de casa de câmbio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+:root{color-scheme:light;--red:#E53935;--red-d:#C62828;--g:#363F48;--g-d:#262D34;--g-l:#4A545E;--light:#F5F5F5;--line:#E4E6E9;--ink:#1F252B;--mute:#5E6873;--up:#2E9E5B;--r:20px;--wa:#25D366}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,system-ui,sans-serif;color:var(--g);line-height:1.1;margin:0}
+h2{font-size:clamp(26px,4vw,40px);font-weight:700}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+.band{padding-block:clamp(48px,6vw,88px)}
+.kick{font:600 14px Poppins,sans-serif;color:var(--red);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.kick::before{content:"";width:18px;height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 20'%3E%3Ccircle cx='8' cy='10' r='8' fill='%23363F48'/%3E%3Ccircle cx='28' cy='10' r='8' fill='%23E53935'/%3E%3C/svg%3E") no-repeat center/contain}
+.dk .kick{color:#FF8A86}.dk .kick::before{filter:brightness(2.2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font:600 16px Poppins,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .2s,background .2s}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 10px 24px -10px rgba(229,57,53,.7)}
+.btn-red:hover{background:var(--red-d);transform:translateY(-2px)}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px;border-radius:8px}
+.proto{background:var(--red);color:#fff;text-align:center;font:500 13px Inter,sans-serif;padding:7px 16px}
+.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);box-shadow:0 6px 24px -14px rgba(38,45,52,.35)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto}
+.brand svg{width:44px;height:24px}
+.brand b{font:800 22px/1 Poppins,sans-serif;color:var(--g);letter-spacing:.02em}
+.brand small{display:block;font:500 9px/1 Poppins,sans-serif;color:var(--g);letter-spacing:.18em;margin-top:3px}
+.menu{display:none;gap:2px}
+.menu a{padding:10px 13px;border-radius:999px;text-decoration:none;font:500 15px Poppins,sans-serif;color:var(--g)}
+.menu a.on{color:var(--red);box-shadow:inset 0 -2px 0 var(--red);border-radius:0}
+.top .btn{display:none;min-height:44px;padding:0 20px;font-size:15px}
+@media(min-width:1000px){.menu,.top .btn{display:flex}}
+
+.hero{background:var(--g-d);color:#fff}
+.hero .wrap{display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+.hero h1{color:#fff;font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1.05}
+.hero .sub{color:#C9CFD6;margin-top:14px;font-size:17px;max-width:480px}
+.hero .when{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font:500 14px Inter,sans-serif;color:#C9CFD6;background:rgba(255,255,255,.07);padding:8px 14px;border-radius:999px}
+.hero .when i{color:#FF8A86}
+.main{background:var(--g);border-radius:var(--r);padding:clamp(20px,3vw,32px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.main .lab{font:500 15px Poppins,sans-serif;color:#C9CFD6}
+.main .big{font:700 clamp(46px,8vw,76px)/1 Poppins,sans-serif;color:#fff;margin-top:6px;letter-spacing:-.02em}
+.main .big small{font-size:.42em;font-weight:600;color:#C9CFD6;margin-right:8px;letter-spacing:0}
+.chg{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font:600 14px Inter,sans-serif;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
+.chg.up{color:#7FE0A6}.chg.dn{color:#FF8A86}
+.chart{margin-top:20px;height:170px;position:relative}
+.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.chart text{font:500 12px Inter,sans-serif;fill:#C9CFD6}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.pair{background:rgba(255,255,255,.06);border-radius:14px;padding:14px 16px}
+.pair span{display:block;font:500 13px Inter,sans-serif;color:#C9CFD6}
+.pair b{font:700 clamp(20px,3vw,26px)/1.2 Poppins,sans-serif;color:#fff}
+
+.conv{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.conv{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.conv .txt p{color:var(--mute);margin-top:12px;font-size:17px;max-width:460px}
+.box{background:var(--light);border-radius:var(--r);padding:clamp(18px,3vw,28px);display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px}
+label{font:600 13px Poppins,sans-serif;color:var(--g);display:grid;gap:6px}
+input,select{font:500 18px Inter,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px;min-height:54px;padding:0 14px;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--red)}
+.swap{justify-self:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--g);font-size:20px;cursor:pointer;display:grid;place-items:center;transition:transform .3s}
+.swap:hover{transform:rotate(180deg);border-color:var(--g)}
+.out{background:#fff;border-radius:14px;padding:16px 18px;border:2px solid var(--line)}
+.out span{font:500 14px Inter,sans-serif;color:var(--mute)}
+.out b{display:block;font:700 clamp(28px,5vw,38px)/1.15 Poppins,sans-serif;color:var(--g);overflow-wrap:anywhere}
+.out small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+
+.tbl{width:100%;border-collapse:collapse;margin-top:8px}
+.tbl th{font:600 13px Poppins,sans-serif;color:var(--mute);text-align:end;padding:10px 12px;border-bottom:2px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:start}
+.tbl td{padding:14px 12px;border-bottom:1px solid var(--line);text-align:end;font:500 16px Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr:hover td{background:#FAFAFB}
+.cur{display:flex;align-items:center;gap:10px;white-space:normal}
+.cur i{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font:700 11px Poppins,sans-serif}
+.cur.hl i{background:var(--red)}
+.cur b{display:block;font:600 15px Poppins,sans-serif;color:var(--g);line-height:1.2}
+.cur small{color:var(--mute);font-size:13px}
+.na{color:#B4BAC1}
+.note{color:var(--mute);font-size:14px;margin-top:16px}
+.cta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--g);border-radius:var(--r);padding:clamp(20px,3vw,32px);margin-top:40px}
+.cta h3{color:#fff;font-size:clamp(20px,3vw,26px)}
+.cta p{color:#C9CFD6;margin-top:6px}
+.adm{background:var(--light);border-radius:var(--r);padding:4px 20px}
+.adm summary{cursor:pointer;min-height:56px;display:flex;align-items:center;gap:10px;font:600 15px Poppins,sans-serif;color:var(--g)}
+.adm summary small{color:var(--mute);font-weight:500}
+.adm form{display:grid;gap:12px;padding-bottom:20px}
+.adm p{color:var(--mute);font-size:15px}
+.mgrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.mgrow label{flex:1 1 200px}
+.ok{color:var(--up)!important;font-weight:600}
+footer{background:var(--g-d);color:#C9CFD6;padding-block:36px;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+footer .brand b,footer .brand small{color:#fff}
+.fnav{display:flex;flex-wrap:wrap;gap:6px 18px}.fnav a{color:#C9CFD6;text-decoration:none}.fnav a:hover{color:#fff}
+.proto a{color:#fff;font-weight:600}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.tbl td,.tbl th{padding-inline:8px;font-size:14px}.cur i{width:34px;height:34px;font-size:10px}.cur small{display:none}.scroll .name{position:sticky;inset-inline-start:0;background:#fff;z-index:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="proto" id="proto">Protótipo da V2 para aprovação · aba Câmbio · <a href="index.html">voltar ao site</a></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="PENSA, início">
+      <svg viewBox="0 0 88 48" aria-hidden="true"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#363F48"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg>
+      <span><b>PENSA</b><small>CONNECTING IDEAS</small></span>
+    </a>
+    <nav class="menu" aria-label="Principal">
+      <a href="index.html#inicio">Início</a><a href="index.html#servicos">Serviços</a><a href="index.html#imoveis">Imóveis</a><a href="index.html#noticias">Notícias</a><a class="on" href="cambio.html" aria-current="page">Câmbio</a><a href="index.html#sobre">Sobre</a><a href="index.html#contato">Contato</a>
+    </nav>
+    <a class="btn btn-red" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Vim%20pela%20p%C3%A1gina%20de%20c%C3%A2mbio." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Fale conosco</a>
+  </div>
+</header>
+
+<main>
+<section class="hero band dk">
+  <div class="wrap">
+    <div>
+      <div class="kick">Câmbio Paraguai</div>
+      <h1>Cotação do dia: dólar, real, guaraní e ouro</h1>
+      <p class="sub">Valores de referência para suas operações, atualizados automaticamente todo dia útil.</p>
+      <div class="when"><i class="bi bi-clock-history"></i><span id="when">Carregando cotação</span></div>
+    </div>
+    <div class="main">
+      <div class="lab">1 dólar americano</div>
+      <div class="big" id="big"><small>R$</small>…</div>
+      <div class="chg" id="chg"></div>
+      <div class="chart"><svg id="sp" role="img" aria-label="Dólar em reais nos últimos 30 dias"></svg></div>
+      <div class="pairs">
+        <div class="pair"><span>1 real em guaraníes</span><b id="p1">…</b></div>
+        <div class="pair"><span>1 dólar em guaraníes</span><b id="p2">…</b></div>
+        <div class="pair"><span>1 onça de ouro em dólares</span><b id="p3">…</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap conv">
+    <div class="txt">
+      <div class="kick">Conversor</div>
+      <h2>Quanto fica a sua operação</h2>
+      <p>Digite o valor e escolha as moedas. O cálculo usa a cotação de referência do dia mostrada nesta página.</p>
+    </div>
+    <form class="box" id="cv">
+      <div class="row">
+        <label>Valor<input id="amt" type="text" inputmode="decimal" value="1.000"></label>
+        <label>De<select id="from"></select></label>
+      </div>
+      <button class="swap" type="button" id="sw" aria-label="Inverter moedas"><i class="bi bi-arrow-down-up"></i></button>
+      <div class="row">
+        <div class="out"><span>Você recebe</span><b id="res">…</b><small id="rate"></small></div>
+        <label>Para<select id="to"></select></label>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="kick">Tabela</div>
+    <h2>Dólar, real e ouro hoje</h2>
+    <div class="scroll">
+      <table class="tbl">
+        <thead><tr><th>Moeda</th><th>Em guaraníes</th><th>Em reais</th><th>Em dólares</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <p class="note" id="note">Valores de referência por 1 unidade de cada moeda e, no ouro, por onça troy (31,1 g). A cotação final é confirmada no momento da operação.</p>
+    <div class="cta">
+      <div><h3>Vai fazer uma operação?</h3><p>Fale com a equipe e confirme a cotação na hora.</p></div>
+      <a class="btn btn-red" href="https://wa.me/595973877007?text=Ol%C3%A1!%20Quero%20fazer%20uma%20opera%C3%A7%C3%A3o%20de%20c%C3%A2mbio." target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Falar no WhatsApp</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg viewBox="0 0 88 48" aria-hidden="true" style="width:40px"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg><span><b>PENSA</b><small>CONNECTING IDEAS</small></span></a>
+    <nav class="fnav" aria-label="Rodapé"><a href="index.html#servicos">Serviços</a><a href="index.html#imoveis">Imóveis</a><a href="index.html#noticias">Notícias</a><a href="index.html#painel"><i class="bi bi-lock"></i> Área administrativa</a></nav>
+    <span>© 2026 PENSA – Passarelli Empreendimentos e Negócios S/A</span>
+  </div>
+</footer>
+
+<script>
+{
+/* ===== CONFIGURAÇÃO =====
+   fonte: de onde vem a cotação base (hoje: Banco Central del Paraguay pela API Frankfurter).
+   margem: quanto acima da base a página mostra (0.02 = 2%). A taxa base nunca aparece na página.
+   Para trocar por uma casa de câmbio depois, basta mudar a função carregar(). */
+const CONFIG={
+  api:'https://api.frankfurter.dev/v2/providers/bcp/rates',
+  margem:0.02,
+  moedas:[
+    ['USD','Dólar americano','US$','1 dólar'],['BRL','Real brasileiro','R$','1 real'],['PYG','Guaraní paraguaio','₲','1 guaraní'],
+    ['XAU','Ouro','oz','1 onça troy (31,1 g)']
+  ]
+};
+/* Reserva: cotação de 23/12/2026 (usada só se a busca automática falhar). Valores em guaraníes por 1 unidade. */
+const RESERVA={data:'2026-12-23',pyg:{USD:6197.9,BRL:1095.85,XAU:22168610},
+ hist:[['2026-11-20',5.9398],['2026-11-23',5.9655],['2026-11-24',5.8573],['2026-11-25',5.8617],['2026-11-26',5.7318],['2026-11-27',5.573],['2026-11-30',5.5264],['2026-12-01',5.5635],['2026-12-02',5.5866],['2026-12-03',5.5997],['2026-12-04',5.7073],['2026-12-09',5.6763],['2026-12-10',5.7485],['2026-12-11',5.734],['2026-12-14',5.7688],['2026-12-15',5.7749],['2026-12-16',5.7662],['2026-12-17',5.7251],['2026-12-18',5.6886],['2026-12-21',5.6802],['2026-12-22',5.6552],['2026-12-23',5.6558]]};
+
+const $=id=>document.getElementById(id);
+/* A margem vem de um ajuste só: no site, um campo na área administrativa (salvo no Firestore, ex.: config/cambio.margem).
+   Nesta demonstração o ajuste fica no painel (index.html#painel > Câmbio) e só vale neste navegador. */
+let M=1+CONFIG.margem;
+async function obterMargem(){
+  try{const v=parseFloat(localStorage.getItem('pensa_margem'));if(isFinite(v)&&v>=0&&v<=50)return v/100}catch(e){}
+  return CONFIG.margem;
+}
+const nome=Object.fromEntries(CONFIG.moedas.map(m=>[m[0],m]));
+let pyg=null,hist=[];
+
+/* taxa base de 1 A em B, a partir dos valores em guaraní */
+const base=(a,b)=>(a==='PYG'?1:pyg[a])/(b==='PYG'?1:pyg[b]);
+/* taxa mostrada = base + margem */
+const taxa=(a,b)=>a===b?1:base(a,b)*M;
+
+const casas=v=>v>=1000?0:v>=100?2:v>=.01?4:6;
+const fmt=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d??casas(v),maximumFractionDigits:d??casas(v)});
+const dataBR=s=>{const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+
+async function carregar(){
+  const q=CONFIG.moedas.map(m=>m[0]).filter(c=>c!=='USD').join(',');
+  const hoje=new Date(),ini=new Date(hoje);ini.setDate(ini.getDate()-35);
+  const d=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const [a,h]=await Promise.all([
+    fetch(`${CONFIG.api}?base=USD&quotes=${q}`).then(r=>{if(!r.ok)throw 0;return r.json()}),
+    fetch(`${CONFIG.api}?base=USD&quotes=BRL&from=${d(ini)}&to=${d(hoje)}`).then(r=>{if(!r.ok)throw 0;return r.json()})
+  ]);
+  const r=Object.fromEntries(a.map(x=>[x.quote,x.rate]));
+  const p={USD:r.PYG};
+  for(const c in r)if(c!=='PYG'&&c!=='USD')p[c]=r.PYG/r[c];
+  return {data:a[0].date,pyg:p,hist:h.filter(x=>x.quote==='BRL').map(x=>[x.date,x.rate]),ao:true};
+}
+
+function desenhar(){
+  const svg=$('sp'),W=svg.clientWidth,H=svg.clientHeight;if(!W||hist.length<2)return;
+  const v=hist.map(x=>x[1]*M),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.15||.01;
+  const X=i=>8+i*(W-16)/(v.length-1),Y=y=>12+(H-40)*(1-(y-lo+pad)/(hi-lo+2*pad));
+  const pts=v.map((y,i)=>`${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join(' ');
+  const last=v.length-1;
+  svg.innerHTML=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E53935" stop-opacity=".45"/><stop offset="1" stop-color="#E53935" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="${X(0)},${H-28} ${pts} ${X(last)},${H-28}" fill="url(#gr)"/>
+  <polyline points="${pts}" fill="none" stroke="#FF6B66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${X(last)}" cy="${Y(v[last])}" r="5" fill="#fff" stroke="#E53935" stroke-width="3"/>
+  <text x="${X(0)}" y="${H-6}">${dataBR(hist[0][0]).slice(0,5)}</text>
+  <text x="${X(last)}" y="${H-6}" text-anchor="end">${dataBR(hist[last][0]).slice(0,5)}</text>
+  <text x="${W/2}" y="${H-6}" text-anchor="middle">Últimos 30 dias</text>`;
+}
+
+function preencher(){
+  $('big').innerHTML=`<small>R$</small>${fmt(taxa('USD','BRL'),4)}`;
+  if(hist.length>1){
+    const a=hist[hist.length-2][1],b=hist[hist.length-1][1],pc=(b/a-1)*100,c=$('chg');
+    c.className='chg '+(pc>=0?'up':'dn');
+    c.innerHTML=`<i class="bi bi-arrow-${pc>=0?'up':'down'}-right"></i>${pc>=0?'+':''}${fmt(pc,2)}% desde o dia anterior`;
+  }
+  $('p1').textContent='₲ '+fmt(taxa('BRL','PYG'),2);
+  $('p2').textContent='₲ '+fmt(taxa('USD','PYG'),0);
+  $('p3').textContent='US$ '+fmt(taxa('XAU','USD'),2);
+  $('tb').innerHTML=CONFIG.moedas.filter(m=>m[0]!=='PYG').map(([c,n])=>{
+    const cel=t=>c===t?'<td class="na">—</td>':`<td>${fmt(taxa(c,t),t!=='PYG'&&taxa(c,t)>=1000?2:undefined)}</td>`;
+    return `<tr><td class="name"><div class="cur${c==='USD'||c==='BRL'?' hl':''}"><i>${c==='XAU'?'Au':c}</i><div><b>${n}</b><small>${nome[c][3]}</small></div></div></td>${cel('PYG')}${cel('BRL')}${cel('USD')}</tr>`;
+  }).join('');
+  converter();desenhar();
+}
+
+const ler=s=>{s=String(s).trim().replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)};
+function converter(){
+  if(!pyg)return;
+  const a=$('from').value,b=$('to').value,v=ler($('amt').value),t=taxa(a,b);
+  const s=nome[b][2],r=v*t;
+  $('res').textContent=!isFinite(v)?'…':b==='XAU'?`${fmt(r,4)} onças`:`${s} ${fmt(r,b==='PYG'?0:2)}`;
+  $('rate').textContent=`1 ${a} = ${fmt(t)} ${b}`;
+}
+
+const opts=CONFIG.moedas.map(([c,n])=>`<option value="${c}">${c==='XAU'?'Ouro (onça)':c+' · '+n}</option>`).join('');
+$('from').innerHTML=opts;$('to').innerHTML=opts;$('from').value='USD';$('to').value='BRL';
+for(const e of['amt','from','to'])$(e).addEventListener('input',converter);
+$('cv').addEventListener('submit',e=>e.preventDefault());
+$('sw').addEventListener('click',()=>{const f=$('from').value;$('from').value=$('to').value;$('to').value=f;converter()});
+const ro=new ResizeObserver(desenhar);ro.observe($('sp'));
+
+Promise.all([carregar().catch(()=>({...RESERVA,ao:false})),obterMargem()]).then(([d,mg])=>{
+  M=1+mg;
+  pyg=d.pyg;hist=d.hist.slice(-22);
+  $('when').textContent=`Cotação de ${dataBR(d.data)}`;
+  if(!d.ao)$('when').textContent=`Cotação de ${dataBR(d.data)} (sem conexão com a fonte agora)`;
+  preencher();
+});
+}
+</script>
+</body>
+</html>

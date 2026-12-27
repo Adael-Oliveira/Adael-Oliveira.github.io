@@ -502,6 +502,7 @@ body.admin{padding-bottom:0}
       <a href="#servicos" data-s="servicos">Serviços</a>
       <a href="#imoveis" data-s="imoveis">Imóveis</a>
       <a href="#noticias" data-s="noticias">Notícias</a>
+      <a href="cambio.html">Câmbio</a>
       <a href="#sobre" data-s="sobre">Sobre</a>
       <a href="#contato" data-s="contato">Contato</a>
     </nav>
@@ -542,6 +543,7 @@ body.admin{padding-bottom:0}
       <a href="#servicos" data-go="3" style="--i:3"><i class="bi bi-calculator"></i>Contabilidade</a>
       <a href="#imoveis" style="--i:4"><i class="bi bi-tree"></i>Fazendas</a>
       <a href="#servicos" data-go="5" style="--i:5"><i class="bi bi-percent"></i>Lei de Maquila</a>
+      <a href="cambio.html" style="--i:6"><i class="bi bi-currency-exchange"></i>Câmbio</a>
     </nav>
   </div>
 </div>
@@ -709,7 +711,7 @@ body.admin{padding-bottom:0}
 <footer>
   <div class="wrap">
     <a class="brand" href="#inicio"><svg viewBox="0 0 88 48" aria-hidden="true" style="width:40px"><path d="M22 2C10 2 2 11 2 24s8 22 20 22c10 0 12-5 18-10 4-3 7-4 10-4V18c-4 0-7-1-11-5-5-5-8-11-17-11z" fill="#fff"/><path d="M66 46c12 0 20-9 20-22S78 2 66 2C56 2 54 7 48 12c-4 3-7 4-10 4v14c4 0 7 1 11 5 5 5 8 11 17 11z" fill="#E53935"/></svg><span><b>PENSA</b><small>CONNECTING IDEAS</small></span></a>
-    <nav aria-label="Rodapé"><a href="#servicos">Serviços</a><a href="#imoveis">Imóveis</a><a href="#noticias">Notícias</a><a href="#sobre">Sobre</a><a href="https://www.instagram.com/passarelli_sa/" target="_blank" rel="noopener"><i class="bi bi-instagram"></i>Instagram</a><a href="#painel"><i class="bi bi-lock"></i>Área administrativa</a></nav>
+    <nav aria-label="Rodapé"><a href="#servicos">Serviços</a><a href="#imoveis">Imóveis</a><a href="#noticias">Notícias</a><a href="cambio.html">Câmbio</a><a href="#sobre">Sobre</a><a href="https://www.instagram.com/passarelli_sa/" target="_blank" rel="noopener"><i class="bi bi-instagram"></i>Instagram</a><a href="#painel"><i class="bi bi-lock"></i>Área administrativa</a></nav>
     <span>© 2026 PENSA – Passarelli Empreendimentos e Negócios S/A</span>
   </div>
 </footer>
@@ -782,6 +784,7 @@ body.admin{padding-bottom:0}
       <div class="side" role="tablist">
         <button type="button" class="on" data-v="vi"><i class="bi bi-houses"></i>Imóveis</button>
         <button type="button" data-v="vl"><i class="bi bi-person-lines-fill"></i>Leads <span id="lc">0</span></button>
+        <button type="button" data-v="vc"><i class="bi bi-currency-exchange"></i>Câmbio</button>
         <button type="button" data-v="vr"><i class="bi bi-arrow-counterclockwise"></i>Restaurar demo</button>
       </div>
       <div>
@@ -794,6 +797,15 @@ body.admin{padding-bottom:0}
           <div class="hd"><h3>Leads recebidos</h3><small class="text-muted">Contatos do formulário e cliques em "Tenho interesse"</small></div>
           <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Data</th><th>Nome</th><th>Contato</th><th>Interesse</th><th>Origem</th></tr></thead><tbody id="ll"></tbody></table></div>
         </div>
+        <form class="card2" id="vc" hidden>
+          <div class="hd"><h3>Margem do câmbio</h3><a class="btn btn-ghost btn-sm2" href="cambio.html"><i class="bi bi-box-arrow-up-right"></i>Ver aba Câmbio</a></div>
+          <p class="text-muted" style="margin-bottom:14px">Quanto a aba Câmbio mostra acima da cotação base. Vale para dólar, real, guaraní e ouro. Padrão: 2%.</p>
+          <div class="row2" style="align-items:end">
+            <label>Margem (%)<input id="cmg" type="text" inputmode="decimal" value="2,00"></label>
+            <button class="btn btn-red btn-sm2" type="submit" style="min-height:52px"><i class="bi bi-check-lg"></i>Salvar margem</button>
+          </div>
+          <small class="text-muted d-block mt-2">Na demonstração, a margem fica salva só neste navegador. Na versão final, vale para todos os visitantes.</small>
+        </form>
       </div>
     </div>
   </div>
@@ -1035,7 +1047,13 @@ addEventListener('hashchange',route);route();
 $('#lg').addEventListener('submit',e=>{e.preventDefault();logged=true;$('#lg').hidden=true;$('#pb').hidden=false;renderPanel();say('Bem-vindo ao painel da PENSA')});
 $$('.side button').forEach(b=>b.addEventListener('click',()=>{
  if(b.dataset.v==='vr'){props=SEED.map(x=>({...x}));leads=[];saveProps();store.set('pensa_leads',leads);renderProps();renderPanel();say('Demonstração restaurada');return}
- view=b.dataset.v;$$('.side button').forEach(x=>x.classList.toggle('on',x===b));$('#vi').hidden=view!=='vi';$('#vl').hidden=view!=='vl'}));
+ view=b.dataset.v;$$('.side button').forEach(x=>x.classList.toggle('on',x===b));$('#vi').hidden=view!=='vi';$('#vl').hidden=view!=='vl';$('#vc').hidden=view!=='vc'}));
+/* margem do câmbio (lida pela página cambio.html) */
+{const g=()=>{try{const v=parseFloat(localStorage.getItem('pensa_margem'));return isFinite(v)?v:2}catch(e){return 2}};
+ $('#cmg').value=g().toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ $('#vc').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('#cmg').value.replace(/\./g,'').replace(',','.'));
+  if(!isFinite(v)||v<0||v>50){say('Use um número entre 0 e 50.');return}
+  try{localStorage.setItem('pensa_margem',String(v))}catch(x){}say('Margem de '+v.toLocaleString('pt-BR')+'% salva. A aba Câmbio já usa esse valor.')})}
 const fmtD=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderPanel(){
  $('#lc').textContent=leads.length;
